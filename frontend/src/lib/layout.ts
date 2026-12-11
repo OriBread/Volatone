@@ -31,21 +31,6 @@ const FLAT_TO_SHARP: Record<string, string> = {
   Bb: 'A#',
 }
 
-const SHARP_TO_SEMITONE: Record<string, number> = {
-  C: 0,
-  'C#': 1,
-  D: 2,
-  'D#': 3,
-  E: 4,
-  F: 5,
-  'F#': 6,
-  G: 7,
-  'G#': 8,
-  A: 9,
-  'A#': 10,
-  B: 11,
-}
-
 /** Convert 'Eb5' to 'D#5'. Octave parsing supports negative and
  * multi-digit octaves rather than relying on the final character.
  */
