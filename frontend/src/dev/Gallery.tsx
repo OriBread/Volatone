@@ -16,16 +16,15 @@ const ticker: TickerInfo = { symbol: 'BTC/USD', name: 'Bitcoin / US Dollar', pri
 
 const sources: SourceOption[] = [{ id: 'btc-usd', label: 'BTC/USD' }]
 
-// Sample notes use the engine's pentatonic set (C4 Eb4 F4 G4 Bb4),
-// shifted one octave up alongside the engine.
+// Sample notes use the canonical C4-to-Bb5 engine scale.
 const feedRows: FeedRow[] = [
-  { id: 'f8', time: '21:04:14', note: 'Bb4', price: 62286, deltaPct: -0.01 },
-  { id: 'f7', time: '21:04:13', note: 'G4', price: 62292, deltaPct: -0.05 },
-  { id: 'f6', time: '21:04:13', note: 'Bb4', price: 62326, deltaPct: -0.02 },
-  { id: 'f5', time: '21:04:12', note: 'F4', price: 62342, deltaPct: 0.01 },
+  { id: 'f8', time: '21:04:14', note: 'Bb5', price: 62286, deltaPct: -0.01 },
+  { id: 'f7', time: '21:04:13', note: 'G5', price: 62292, deltaPct: -0.05 },
+  { id: 'f6', time: '21:04:13', note: 'Bb5', price: 62326, deltaPct: -0.02 },
+  { id: 'f5', time: '21:04:12', note: 'F5', price: 62342, deltaPct: 0.01 },
   { id: 'f4', time: '21:04:12', note: 'G4', price: 62333, deltaPct: -0.02 },
   { id: 'f3', time: '21:04:11', note: 'Eb4', price: 62345, deltaPct: 0.07 },
-  { id: 'f2', time: '21:04:11', note: 'Bb4', price: 62300, deltaPct: 0.04 },
+  { id: 'f2', time: '21:04:10', note: 'Bb4', price: 62300, deltaPct: 0.04 },
   { id: 'f1', time: '21:04:10', note: 'C4', price: 62273, deltaPct: null },
 ]
 
@@ -33,14 +32,12 @@ const series: SeriesPoint[] = [
   { id: 's1', price: 62262, deltaPct: null, note: 'C4' },
   { id: 's2', price: 62273, deltaPct: 0.02, note: 'Eb4' },
   { id: 's3', price: 62300, deltaPct: 0.04, note: 'F4' },
-  { id: 's4', price: 62292, deltaPct: -0.01, note: 'Eb4' },
-  { id: 's5', price: 62318, deltaPct: 0.04, note: 'G4' },
-  { id: 's6', price: 62306, deltaPct: -0.02, note: 'F3' },
-  { id: 's7', price: 62333, deltaPct: 0.04, note: 'G3' },
-  { id: 's8', price: 62345, deltaPct: 0.07, note: 'Bb3' },
-  { id: 's9', price: 62342, deltaPct: -0.01, note: 'Bb3' },
+  { id: 's4', price: 62292, deltaPct: -0.01, note: 'Eb5' },
+  { id: 's5', price: 62318, deltaPct: 0.04, note: 'G5' },
+  { id: 's6', price: 62306, deltaPct: -0.02, note: 'F5' },
+  { id: 's7', price: 62333, deltaPct: 0.04, note: 'C5' },
+  { id: 's8', price: 62345, deltaPct: 0.07, note: 'Bb5' },
 ]
-
 // Placeholder metrics until the engine provides real ones.
 const metrics: MetricRow[] = [
   { kind: 'text', id: 'scale', label: 'Scale', value: 'C Lydian' },
