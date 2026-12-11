@@ -1,3 +1,5 @@
+import engineScale from '../fixtures/engine-scale.json'
+
 export type SidebarMode = 'overview' | 'detail'
 
 /** Narrowest the sidebar can be; also the overview width. */
@@ -17,23 +19,39 @@ export const TRAVEL_MS = 4000
 
 /* -- Roll pitch lanes ------------------------------------------------------------- */
 
-/** Lowest lane of the roll, also the emphasis/reference pitch by default.
-    One octave above the engine's former C3 base, matching its shifted scale.
-    Changing this one constant re-tunes the whole octave. */
-export const ROLL_OCTAVE_BASE = 'C4'
-
 const PITCH_CLASSES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const NATURAL_CLASSES = new Set(['C', 'D', 'E', 'F', 'G', 'A', 'B'])
-/** Engine spellings are flattened (Eb3, Bb3): map them onto sharp lanes. */
-const FLAT_TO_SHARP: Record<string, string> = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' }
 
-/** 'Eb3' -> 'D#3'. One canonical name per lane, whatever the engine sends.
-    Octave splitting is regex-based (name vs digits), so two-digit (C10) and
-    negative (C-1) octaves work too — the old last-char slice corrupted them. */
+/** Engine spellings are flattened (Eb3, Bb3): map them onto sharp lanes. */
+const FLAT_TO_SHARP: Record<string, string> = {
+  Db: 'C#',
+  Eb: 'D#',
+  Gb: 'F#',
+  Ab: 'G#',
+  Bb: 'A#',
+}
+
+/** Convert 'Eb5' to 'D#5'. Octave parsing supports negative and
+ * multi-digit octaves rather than relying on the final character.
+ */
 export function normalizePitch(pitch: string): string {
   const match = /^([A-G][#b]?)(-?\d+)$/.exec(pitch)
   if (match === null) return pitch // not a recognizable pitch: pass through; the lane lookup will miss
   return `${FLAT_TO_SHARP[match[1]] ?? match[1]}${match[2]}`
+}
+
+/**
+ * Convert scientific pitch notation into a MIDI-style integer.
+ */
+export function pitchToMidi(pitch: string): number {
+  const match = /^([A-G][#b]?)(-?\d+)$/.exec(normalizePitch(pitch))
+  if (match === null) throw new Error(`Unknown pitch "${pitch}"`)
+
+  const semitone = PITCH_CLASSES.indexOf(match[1])
+  if (semitone === -1) throw new Error(`Unknown pitch "${pitch}"`)
+
+  const octave = Number(match[2])
+  return (octave + 1) * 12 + semitone
 }
 
 export interface LaneSpec {
@@ -46,26 +64,36 @@ export interface LaneSpec {
 }
 
 /**
- * One full chromatic octave of lanes, top = highest pitch.
+ * Generate chromatic lanes for every pitch in the range of the engine scale.
  *
- * Naturals take full lanes; accidentals are thinner rows centred on the boundary
- * between their flanking naturals (MIDI black-key language). The layout is
- * independent of which pitches the engine emits, so any scale still lands on a lane.
+ * Naturals take full lanes. Accidentals are thinner rows positioned between
+ * flanking natural pitches. The result is shared by the frame and notes layer.
  */
-export function rollOctaveLanes(base: string = ROLL_OCTAVE_BASE): LaneSpec[] {
-  const root = normalizePitch(base)
-  const rootIndex = PITCH_CLASSES.indexOf(root.slice(0, -1))
-  if (rootIndex === -1) throw new Error(`rollOctaveLanes: unknown pitch "${base}"`)
-  let octave = Number(root.slice(-1))
+export function rollPitchRange(pitches: readonly string[]): LaneSpec[] {
+  if (pitches.length === 0) {
+    throw new Error('Cannot create a piano roll without engine pitches')
+  }
 
-  const semitones: { pitch: string; accidental: boolean; naturalRow: number | null }[] = []
+  const midiPitches = pitches.map(pitchToMidi)
+  const lowestMidi = Math.min(...midiPitches)
+  const highestMidi = Math.max(...midiPitches)
+
+  const semitones: {
+    pitch: string
+    accidental: boolean
+    naturalRow: number | null
+  }[] = []
+
   let naturalCount = 0
-  for (let i = 0; i < 12; i++) {
-    const pitchClass = PITCH_CLASSES[(rootIndex + i) % 12]
-    if (pitchClass === 'C' && i > 0) octave++
+
+  for (let midi = lowestMidi; midi <= highestMidi; midi++) {
+    const pitchClass = PITCH_CLASSES[((midi % 12) + 12) % 12]
+    const octave = Math.floor(midi / 12) - 1
+    const pitch = `${pitchClass}${octave}`
     const accidental = !NATURAL_CLASSES.has(pitchClass)
+
     semitones.push({
-      pitch: `${pitchClass}${octave}`,
+      pitch,
       accidental,
       naturalRow: accidental ? null : naturalCount++,
     })
@@ -84,17 +112,21 @@ export function rollOctaveLanes(base: string = ROLL_OCTAVE_BASE): LaneSpec[] {
         heightPct: naturalHeight,
       }
     }
-    // The boundary between the flanking natural rows, from the top.
-    let lowerRow = -1
+
+    let lowerNaturalRow = -1
     for (let i = index - 1; i >= 0; i--) {
       const row = semitones[i].naturalRow
       if (row !== null) {
-        lowerRow = row
+        lowerNaturalRow = row
         break
       }
     }
+
     const boundary =
-      lowerRow === -1 ? 0 : (naturalCount - 1 - lowerRow) * naturalHeight + naturalHeight
+      lowerNaturalRow === -1
+        ? 0
+        : (naturalCount - 1 - lowerNaturalRow) * naturalHeight + naturalHeight
+
     return {
       pitch: semitone.pitch,
       accidental: true,
@@ -106,9 +138,10 @@ export function rollOctaveLanes(base: string = ROLL_OCTAVE_BASE): LaneSpec[] {
   return lanes.sort((a, b) => a.topPct - b.topPct)
 }
 
-/** The roll's canonical lanes: computed once, shared by frame and notes layer. */
-export const ROLL_LANES: LaneSpec[] = rollOctaveLanes()
+/** Canonical lanes derived from the engine scale fixture.  */
+export const ROLL_LANES = rollPitchRange(engineScale.notes)
 
+/** Canonical lookup used by the notes layer. */
 export const LANE_BY_PITCH: ReadonlyMap<string, LaneSpec> = new Map(
   ROLL_LANES.map((lane) => [lane.pitch, lane]),
 )

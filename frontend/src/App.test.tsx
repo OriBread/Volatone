@@ -26,11 +26,11 @@ describe('App', () => {
     expect(screen.getAllByText('Waiting for data…').length).toBeGreaterThan(0)
   })
 
-  it('renders the octave lanes before any data arrives', () => {
+  it('renders lanes spanning the engine scale before any data arrives', () => {
     render(<App />)
-    // The roll paints its fixed octave (naturals + accidental in-between lanes) even
-    // with zero events: check one natural and one accidental label directly.
+
     expect(screen.getByText('C4')).toBeInTheDocument()
-    expect(screen.getByText('A#4')).toBeInTheDocument()
+    expect(screen.getByText('C5')).toBeInTheDocument()
+    expect(screen.getByText('A#5')).toBeInTheDocument()
   })
 })

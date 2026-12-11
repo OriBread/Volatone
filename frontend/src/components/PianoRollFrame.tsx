@@ -11,9 +11,9 @@ export function PianoRollFrame({ children }: PianoRollFrameProps) {
   // Exposed as a CSS variable so the notes layer can line up with the drawn playhead.
   const frameStyle = { '--playhead-x': `${PLAYHEAD_X_PERCENT}%` } as CSSProperties
 
-  // The roll always draws a full chromatic octave (naturals as full lanes, accidentals
-  // as thin in-between lanes), regardless of which pitches the engine emits — any
-  // pitch the engine sends still lands on a lane.
+  // The roll derives chromatic lanes from the engine-scale fixture. Naturals are
+  // full lanes and accidentals are thin in-between lanes. Every pitch emitted by
+  // the engine should therefore find a lane or fail the fixture contract test.
   const naturals = ROLL_LANES.filter((lane) => !lane.accidental)
   const accidentals = ROLL_LANES.filter((lane) => lane.accidental)
 

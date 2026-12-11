@@ -45,7 +45,7 @@ def test_small_move_is_proportional_not_clamped() -> None:
 
 def test_flat_market_is_quiet_and_long() -> None:
     note = generate_note_from_change(0.0, 100.0)
-    assert note["pitch"] == "F4"  # middle of the scale
+    assert note["pitch"] == PENTATONIC_NOTES[4]
     assert note["velocity"] == 40
     assert note["duration_ms"] == 500
 
@@ -63,9 +63,8 @@ def test_falls_play_low_and_rises_play_high() -> None:
 
 
 def test_every_pentatonic_note_is_reachable() -> None:
-    # Regression test for the original bug: the engine only ever produced two pitches.
-    sweep = [i / 4 for i in range(-4, 5)]  # -1.0, -0.75 ... 1.0
-    pitches = {generate_note_from_change(c, 1.0)["pitch"] for c in sweep}
+    sweep = [i / 9 for i in range(-9, 10)]
+    pitches = {generate_note_from_change(change, 1.0)["pitch"] for change in sweep}
     assert pitches == set(PENTATONIC_NOTES)
 
 
