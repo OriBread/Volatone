@@ -10,7 +10,11 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Then copy the source and install the project itself.
+# Copy migration files in the backend Docker image
+COPY alembic.ini ./
+COPY alembic ./alembic
+
+# Copy the source and install the project itself.
 COPY src ./src
 RUN uv sync --frozen --no-dev
 
