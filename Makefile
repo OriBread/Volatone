@@ -1,4 +1,4 @@
-.PHONY: help install dev-backend dev-frontend test lint fmt up down
+.PHONY: help install dev-backend dev-frontend migrate test lint fmt up down
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -12,6 +12,9 @@ dev-backend: ## Run the API with auto-reload on :8000
 
 dev-frontend: ## Run the Vite dev server on :5173
 	cd frontend && npm run dev
+
+migrate: ## Apply database migrations
+	cd backend && uv run alembic upgrade head
 
 test: ## Run all test
 	cd backend && uv run pytest
