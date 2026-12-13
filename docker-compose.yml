@@ -18,6 +18,17 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    build: ./backend
+    restart: "no"
+    environment:
+      VOLATONE_ENVIRONMENT: development
+      VOLATONE_DATABASE_URL: postgresql://${POSTGRES_USER:-volatone}:${POSTGRES_PASSWORD:-volatone}@db:5432/${POSTGRES_DB:-volatone}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["uv", "run", "--no-dev", "alembic", "upgrade", "head"]
+
   backend:
     build: ./backend
     environment:
@@ -27,6 +38,8 @@ services:
     ports:
       - "8000:8000"
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
 
