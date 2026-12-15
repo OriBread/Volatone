@@ -34,7 +34,7 @@ Requires Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 22+, and Docker.
 ```bash
 cp .env.example .env
 make install
-docker compose up db -d     # start the database
+docker compose up -d db     # start the database
 make dev-backend            # terminal 1: API on http://localhost:8000
 make dev-frontend           # terminal 2: app on http://localhost:5173
 ```
