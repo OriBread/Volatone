@@ -35,7 +35,7 @@ export default function App() {
 
   // Sound fires on the audio clock exactly when the note crosses the playhead
   // (TRAVEL_MS after arrival; the engine corrects lookAhead + hardware latency).
-  const { events } = useVolatoneStream(streamUrl(), (event) => {
+  const { status: streamStatus, events } = useVolatoneStream(streamUrl(), (event) => {
     audio.schedule(event.note, TRAVEL_MS)
   })
 
@@ -93,6 +93,7 @@ export default function App() {
           sources={[NO_SOURCE]}
           sourceId={NO_SOURCE.id}
           onSourceChange={NOOP}
+          streamStatus={streamStatus}
           audioOn={audioOn}
           audioPending={audioPending}
           onToggleAudio={toggleAudio}

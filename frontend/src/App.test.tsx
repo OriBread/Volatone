@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
@@ -32,5 +32,18 @@ describe('App', () => {
     expect(screen.getByText('C4')).toBeInTheDocument()
     expect(screen.getByText('C5')).toBeInTheDocument()
     expect(screen.getByText('A#5')).toBeInTheDocument()
+  })
+
+  it('shows the WebSocket connection state in the header', () => {
+    render(<App />)
+
+    const status = screen.getByRole('status', { name: 'Data stream connection' })
+    expect(status).toHaveTextContent('Connecting')
+
+    act(() => FakeWebSocket.instances[0].open())
+    expect(status).toHaveTextContent('Live')
+
+    act(() => FakeWebSocket.instances[0].close())
+    expect(status).toHaveTextContent('Reconnecting')
   })
 })

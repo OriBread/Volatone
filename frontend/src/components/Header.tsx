@@ -1,4 +1,5 @@
 import { ChevronDown, Loader2, Volume2, VolumeX } from 'lucide-react'
+import type { ConnectionStatus } from '../hooks/useVolatoneStream'
 import type { SourceOption, TickerInfo } from '../types/view'
 
 export interface HeaderProps {
@@ -6,6 +7,7 @@ export interface HeaderProps {
   sources: SourceOption[]
   sourceId: string
   onSourceChange: (id: string) => void
+  streamStatus: ConnectionStatus
   audioOn: boolean
   /** True between the click and the AudioContext actually resuming. */
   audioPending?: boolean
@@ -26,11 +28,14 @@ export function Header({
   sources,
   sourceId,
   onSourceChange,
+  streamStatus,
   audioOn,
   audioPending = false,
   onToggleAudio,
 }: HeaderProps) {
   const priceText = ticker.price === null ? '—' : `$${priceFormat.format(ticker.price)}`
+  const streamLabel =
+    streamStatus === 'open' ? 'Live' : streamStatus === 'connecting' ? 'Connecting' : 'Reconnecting'
   const SoundIcon = audioPending ? Loader2 : audioOn ? Volume2 : VolumeX
   const SoundIconClasses = audioPending ? 'size-4 animate-spin' : 'size-4'
 
@@ -97,17 +102,25 @@ export function Header({
         </div>
 
         <div role="group" aria-label="Data mode" className="flex items-stretch">
-          <button
-            type="button"
-            aria-pressed="true"
-            className={`flex items-center gap-2 bg-ink px-4 font-semibold text-white ${focusRing}`}
+          <div
+            role="status"
+            aria-label="Data stream connection"
+            className={`flex items-center gap-2 px-4 font-semibold ${
+              streamStatus === 'open' ? 'bg-ink text-white' : 'bg-slate-100 text-slate-700'
+            }`}
           >
             <span
               aria-hidden="true"
-              className="size-2 rounded-full bg-trigger motion-safe:animate-pulse"
+              className={`size-2 rounded-full ${
+                streamStatus === 'open'
+                  ? 'bg-trigger motion-safe:animate-pulse'
+                  : streamStatus === 'reconnecting'
+                    ? 'bg-rose-500'
+                    : 'bg-slate-400'
+              }`}
             />
-            Live
-          </button>
+            {streamLabel}
+          </div>
           <button
             type="button"
             aria-disabled="true"
