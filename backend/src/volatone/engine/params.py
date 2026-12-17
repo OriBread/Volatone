@@ -52,16 +52,16 @@ class EngineConfig:
 
     @property
     def lam_fast(self) -> float:
-        return 0.5 ** (1.0 / self.h_fast)
+        return math.pow(0.5, 1.0 / self.h_fast)
 
     @property
     def lam_slow(self) -> float:
-        return 0.5 ** (1.0 / self.h_slow)
+        return math.pow(0.5, 1.0 / self.h_slow)
 
     @property
     def lam_count(self) -> float:
-        return 0.5 ** (1.0 / self.h_count)
+        return math.pow(0.5, 1.0 / self.h_count)
 
     @property
     def lam_obi(self) -> float:
-        return 0.5 ** (1.0 / self.h_obi)
+        return math.pow(0.5, 1.0 / self.h_obi)

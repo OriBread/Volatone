@@ -16,6 +16,7 @@ class EngineState:
     n_counts: int
     obi_smooth: float
 
+
 def initial_state(cfg: EngineConfig) -> EngineState:
     return EngineState(
         slot=cfg.start_slot,
