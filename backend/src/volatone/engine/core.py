@@ -2,6 +2,17 @@
 # (frontend/src/fixtures/engine-scale.json): backend/tests/test_engine.py asserts
 # the match, and frontend/src/lib/layout.test.ts asserts each fixture pitch has a
 # roll lane.
+
+import dataclasses
+
+from .decision import NoteDecision
+from .observation import Observation
+from .params import EngineConfig
+from .state import EngineState
+
+
+
+
 # EDIT FIXTURE FIRST before touching this to ensure notes don't get silently consumed
 #  on the roll
 PENTATONIC_NOTES = ["C4", "Eb4", "F4", "G4", "Bb4", "C5", "Eb5", "F5", "G5", "Bb5"]
