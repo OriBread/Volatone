@@ -7,6 +7,7 @@ from volatone.engine.observation import Observation
 from volatone.engine.params import EngineConfig
 from volatone.engine.state import initial_state
 
+
 @pytest.mark.xfail(strict=True, reason="P17: real step() not implemented")
 def test_warm_up_holds_the_slot() -> None:
     cfg = EngineConfig()

@@ -14,13 +14,10 @@ from volatone.engine.state import initial_state
 
 SCALE_FIXTURE = json.loads(
     (
-        Path(__file__).resolve().parents[2]
-        / "frontend"
-        / "src"
-        / "fixtures"
-        / "engine-scale.json"
+        Path(__file__).resolve().parents[2] / "frontend" / "src" / "fixtures" / "engine-scale.json"
     ).read_text()
 )
+
 
 def test_observation_valid_and_frozen() -> None:
     obs = Observation(
@@ -35,7 +32,8 @@ def test_observation_valid_and_frozen() -> None:
     assert obs.mid == 100.5
     assert obs.after_gap is True
     with pytest.raises(dataclasses.FrozenInstanceError):
-        setattr(obs, "timestamp_ms", 2_000)
+        setattr(obs, "timestamp_ms", 2000)  # noqa: B010
+
 
 def test_observation_rejects_invalid_values() -> None:
     with pytest.raises(ValueError):
@@ -161,9 +159,9 @@ def test_step_output_ranges_over_observation_grid() -> None:
         assert -cfg.regime_clip <= decision.regime <= cfg.regime_clip
         assert -1.0 <= decision.pan <= 1.0
         assert all(
-            math.isfinite(value)
-            for value in (decision.intensity, decision.regime, decision.pan)
+            math.isfinite(value) for value in (decision.intensity, decision.regime, decision.pan)
         )
+
 
 def test_silent_step_still_advances_state() -> None:
     cfg = EngineConfig()
