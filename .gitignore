@@ -29,3 +29,6 @@ Thumbs.db
 
 # Docs
 docs/architecture
+
+# .github
+.github/copilot-instructions.md
