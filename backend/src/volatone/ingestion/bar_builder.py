@@ -7,19 +7,21 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 
 from volatone.engine.observation import Observation
 
+
 def _wall_clock_ms() -> int:
     return time.time_ns() // 1_000_000
+
 
 class BarBuilder:
     def __init__(self) -> None:
         self._trade_count = 0
         self._depth: tuple[float, float, float, float] | None = None
         self._after_gap = False
-    
+
     def on_trade(self) -> None:
         """Count one trade in the current bar."""
         self._trade_count += 1
-    
+
     def on_depth(
         self,
         best_bid: float,
@@ -39,7 +41,7 @@ class BarBuilder:
             raise ValueError("best_bid must not exceed best_ask")
 
         self._depth = values
-    
+
     def mark_gap(self) -> None:
         """Discard partial-bar data and flag the next emitted bar."""
         self._depth = None
@@ -51,7 +53,7 @@ class BarBuilder:
         if self._depth is None:
             self._trade_count = 0
             return None
-        
+
         best_bid, best_ask, bid_depth, ask_depth = self._depth
         observation = Observation(
             timestamp_ms=bucket_start_ms,
@@ -65,14 +67,15 @@ class BarBuilder:
         self._after_gap = False
         return observation
 
+
 async def bars(
     builder: BarBuilder,
     interval_s: float = 1.0,
     *,
     now_ms: Callable[[], int] = _wall_clock_ms,
-    sleep: Callable[[float]], Awaitable[None]] = asyncio.sleep,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> AsyncIterator[Observation]:
     """Timer flush."""
     # TODO(P16): Implement boundary-aligned timer flushing.
     raise NotImplementedError
-    yield   # pragma: no cover
+    yield  # pragma: no cover

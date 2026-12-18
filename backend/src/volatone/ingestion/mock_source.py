@@ -9,8 +9,10 @@ from dataclasses import dataclass
 
 from volatone.engine.observation import Observation
 
+
 def _wall_clock_ms() -> int:
     return time.time_ns() // 1_000_000
+
 
 @dataclass(frozen=True, slots=True)
 class MockProfile:
@@ -116,18 +118,15 @@ async def mock_observations(
             gap_bars = rng.randint(profile.gap_min_bars, profile.gap_max_bars)
             for _ in range(gap_bars):
                 await sleep(profile.interval_s)
-            mid *= math.exp(rng.gauss(0.0 sigma * math.sqrt(gap_bars)))
+            mid *= math.exp(rng.gauss(0.0, sigma * math.sqrt(gap_bars)))
             bar_index += gap_bars
-            afer_gap = True
+            after_gap = True
             continue
 
         await sleep(profile.interval_s)
         mid *= math.exp(rng.gauss(0.0, sigma))
 
-        if rng.random() < profile.zero_trade_prob:
-            trade_count = 0
-        else:
-            trade_count = _poisson(rng, rate)
+        trade_count = 0 if rng.random() < profile.zero_trade_prob else _poisson(rng, rate)
 
         rho = profile.imbalance_persistence
         imbalance = rho * imbalance + math.sqrt(1.0 - rho**2) * rng.gauss(0.0, 0.5)
