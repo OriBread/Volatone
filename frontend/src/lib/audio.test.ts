@@ -42,9 +42,8 @@ describe('createAudioEngine', () => {
     const audio = createAudioEngine()
     await audio.start()
     audio.play(note)
-    // PolySynth (MonoSynth voices), velocity passes through the 0.25..1 floor
-    // first: 0.25 + 0.75 * (100/127) ≈ 0.841. Play's delay is 0: the scheduled
-    // time would fall before now(), so the clamp pins it to Tone.now() = 10.
+    // Intensity 0.8 maps to 0.25 + 0.75 * 0.8. Play's delay is 0: the scheduled
+    // time falls before now(), so the clamp pins it to Tone.now() = 10.
     expect(fakes.trigger).toHaveBeenCalledWith(
       SCALE_NOTES[1],
       durationMs(0) / 1000,

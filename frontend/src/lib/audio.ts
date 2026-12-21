@@ -71,7 +71,7 @@ export function createAudioEngine(): AudioEngine {
     // lookAhead and the hardware latency; the note then *emerges* from the
     // speakers at exactly the intended moment instead of after both delays.
     const target = Tone.now() + seconds(delayMs)
-    const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S + outputLatencyS(), Tone.now())
+    const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S - outputLatencyS(), Tone.now())
 
     voice.triggerAttackRelease(pitch, duration, when, velocity)
   }
@@ -99,7 +99,7 @@ export function createAudioEngine(): AudioEngine {
         envelope: {
           attack: 0.003, // near-instant onset so each datum is a distinct event
           decay: 0.12,
-          sustain: 0.25, // non-zero so duration_ms is audible as a held tail
+          sustain: 0.25, // non-zero so the regime-mapped duration is audible as a held tail
           release: 0.12, // short fade, no tail
           releaseCurve: 'exponential',
         },
