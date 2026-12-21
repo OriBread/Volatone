@@ -1,10 +1,14 @@
 import type { StreamEvent } from '../hooks/useVolatoneStream'
 import type { FeedRow, RollNote, SeriesPoint } from '../types/view'
+import { durationMs } from './mapping'
+import { pitchForSlot } from './scale'
 
 /**
  * This is the only place where backend event shape meets UI shape.
  * Pure functions: Testable without rendering.
  */
+
+export const SILENT_LABEL = '—'
 
 function timeOfDay(epochMs: number): string {
   const d = new Date(epochMs)
@@ -21,7 +25,12 @@ export function toSeries(events: readonly StreamEvent[]): SeriesPoint[] {
   return events.map((event) => {
     const deltaPct = deltaPctFor(previousPrice, event.price)
     previousPrice = event.price
-    return { id: String(event.id), price: event.price, deltaPct, note: event.note.pitch }
+    return {
+      id: String(event.id),
+      price: event.price,
+      deltaPct,
+      note: event.note ? pitchForSlot(event.note.slot) : SILENT_LABEL,
+    }
   })
 }
 
@@ -34,8 +43,8 @@ export function toFeedRows(events: readonly StreamEvent[], limit = 8): FeedRow[]
       previousPrice = event.price
       return {
         id: String(event.id),
-        time: timeOfDay(event.note.timestamp_ms),
-        note: event.note.pitch,
+        time: timeOfDay(event.timestamp_ms),
+        note: event.note ? pitchForSlot(event.note.slot) : SILENT_LABEL,
         price: event.price,
         deltaPct,
       }
@@ -45,12 +54,19 @@ export function toFeedRows(events: readonly StreamEvent[], limit = 8): FeedRow[]
 }
 
 export function toRollNotes(events: readonly StreamEvent[]): RollNote[] {
-  return events.map((event) => ({
-    id: String(event.id),
-    pitch: event.note.pitch, // verbatim: lane lookup normalises spellings (Eb3 -> D#3)
-    velocity: event.note.velocity,
-    durationMs: event.note.duration_ms,
-    timestampMs: event.note.timestamp_ms,
-    arrivedMs: event.arrivedAt,
-  }))
+  return events.flatMap((event) => {
+    if (event.note === null) return []
+
+    const note = event.note
+    return [
+      {
+        id: String(event.id),
+        pitch: pitchForSlot(note.slot),
+        intensity: note.intensity,
+        durationMs: durationMs(note.regime),
+        timestampMs: event.timestamp_ms,
+        arrivedMs: event.arrivedAt,
+      },
+    ]
+  })
 }

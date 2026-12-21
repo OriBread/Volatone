@@ -23,7 +23,7 @@ export interface SeriesPoint {
 export interface RollNote {
   id: string
   pitch: string
-  velocity: number
+  intensity: number
   durationMs: number
   timestampMs: number // backend epoch ms (when the tick was generated) - for tooltips/history
   arrivedMs: number // browser perf-clock ms (when our socket received it)
