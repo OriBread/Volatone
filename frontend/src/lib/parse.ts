@@ -12,7 +12,7 @@ const isNoteEvent = (value: unknown): value is NoteEvent => {
   if (!isRecord(value)) return false
 
   return (
-    Number.isInteger(value.slot) && 
+    Number.isInteger(value.slot) &&
     typeof value.slot === 'number' &&
     value.slot >= 0 &&
     value.slot < SLOT_COUNT &&
@@ -42,7 +42,7 @@ export function parseTickAndNote(text: string): TickAndNote | null {
     !isRecord(raw) ||
     raw.type !== 'tick_and_note' ||
     !isNumber(raw.timestamp_ms) ||
-    !isNumber(raw.price) || 
+    !isNumber(raw.price) ||
     raw.price <= 0 ||
     !Object.prototype.hasOwnProperty.call(raw, 'note')
   ) {
@@ -56,14 +56,14 @@ export function parseTickAndNote(text: string): TickAndNote | null {
     type: 'tick_and_note',
     timestamp_ms: raw.timestamp_ms,
     price: raw.price,
-    note: 
+    note:
       note === null
-      ? null
-      : {
-        slot: note.slot,
-        intensity: note.intensity,
-        regime: note.regime,
-        pan: note.pan,
-      },
+        ? null
+        : {
+            slot: note.slot,
+            intensity: note.intensity,
+            regime: note.regime,
+            pan: note.pan,
+          },
   }
 }

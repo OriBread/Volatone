@@ -6,8 +6,9 @@ import { useVolatoneStream } from './useVolatoneStream'
 
 const message = JSON.stringify({
   type: 'tick_and_note',
+  timestamp_ms: 1,
   price: 100,
-  note: { pitch: 'C3', velocity: 40, duration_ms: 500, timestamp_ms: 1 },
+  note: { slot: 1, intensity: 0.8, regime: 0, pan: 0 },
 })
 
 describe('useVolatoneStream', () => {
@@ -32,7 +33,7 @@ describe('useVolatoneStream', () => {
     expect(result.current.status).toBe('open')
 
     act(() => socket.message(message))
-    expect(result.current.latest?.price).toBe(100)
+    expect(result.current.events[0].price).toBe(100)
     expect(result.current.events).toHaveLength(1)
     expect(onEvent).toHaveBeenCalledTimes(1)
   })

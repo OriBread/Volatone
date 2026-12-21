@@ -68,10 +68,10 @@ export function createAudioEngine(): AudioEngine {
 
     // Where "delayMs from now" sits on the audio clock. Tone.now() already
     // includes the lookAhead, so the scheduled time is pulled earlier by the
-    // lookAhead and the hardware latency; the note then *emerges* from the 
+    // lookAhead and the hardware latency; the note then *emerges* from the
     // speakers at exactly the intended moment instead of after both delays.
     const target = Tone.now() + seconds(delayMs)
-    const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S = outputLatencyS(), Tone.now())
+    const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S + outputLatencyS(), Tone.now())
 
     voice.triggerAttackRelease(pitch, duration, when, velocity)
   }

@@ -1,9 +1,9 @@
 /**
  * Pulse shape for a just-played note in the piano roll.
  *
- * Pure function of time: NotesLayer feeds it elapsed-since-crossing 
- * each rAF frame. The hold length is the note's mapped duration, 
- * shared with lib/audio.ts so the visual pulse lasts as long as 
+ * Pure function of time: NotesLayer feeds it elapsed-since-crossing
+ * each rAF frame. The hold length is the note's mapped duration,
+ * shared with lib/audio.ts so the visual pulse lasts as long as
  * the sound.
  */
 

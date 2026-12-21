@@ -72,7 +72,7 @@ export default function App() {
       const now = performance.now()
       for (const event of events) {
         if (event.note === null) continue
-        
+
         const remainingMs = TRAVEL_MS - (now - event.arrivedAt)
         if (remainingMs > clampThresholdMs()) {
           audio.schedule(event.note, remainingMs)
