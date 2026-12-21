@@ -1,13 +1,13 @@
-// Mirrors backend/src/volatone/schemas/events.py (NoteEvent)
+// Mirrors backend/src/volatone/schemas/events.py
 export interface NoteEvent {
-  pitch: string // scientific pitch notation, e.g. "Eb3"
-  velocity: number // MIDI velocity, 0 to 127
-  duration_ms: number
-  timestamp_ms: number // Unix epoch ms (when the tick was generated)
+  slot: number // scale slot index; pithc name comes from lib/scale.ts
+  intensity: number // 0..1
+  regime: number // -1.5//1.5
+  pan: number // -1..1, bids left
 }
-
 export interface TickAndNote {
   type: 'tick_and_note'
-  price: number
-  note: NoteEvent
+  timestamp_ms: number // bar bucket start, Unix epoch ms
+  price: number // raw mid
+  note: NoteEvent | null // null = silent (zero-trade) bar
 }

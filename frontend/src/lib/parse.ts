@@ -1,36 +1,69 @@
-import type { TickAndNote } from '../types/events'
+import type { NoteEvent, TickAndNote } from '../types/events'
+import { REGIME_CLIP } from './mapping'
+import { SLOT_COUNT } from './scale'
 
-const isNumber = (v: unknown): v is number => typeof v == 'number' && Number.isFinite(v)
-const isString = (v: unknown): v is string => typeof v === 'string'
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v != null
+const isNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+const isNoteEvent = (value: unknown): value is NoteEvent => {
+  if (!isRecord(value)) return false
+
+  return (
+    Number.isInteger(value.slot) && 
+    typeof value.slot === 'number' &&
+    value.slot >= 0 &&
+    value.slot < SLOT_COUNT &&
+    isNumber(value.intensity) &&
+    value.intensity >= 0 &&
+    value.intensity <= 1 &&
+    isNumber(value.regime) &&
+    value.regime >= -REGIME_CLIP &&
+    value.regime <= REGIME_CLIP &&
+    isNumber(value.pan) &&
+    value.pan >= -1 &&
+    value.pan <= 1
+  )
+}
 
 /** Turn raw WebSocket text into a TickAndNote, or null if it isn't one. */
 export function parseTickAndNote(text: string): TickAndNote | null {
   let raw: unknown
+
   try {
     raw = JSON.parse(text)
   } catch {
     return null
   }
-  if (!isRecord(raw) || raw.type !== 'tick_and_note' || !isNumber(raw.price)) return null
-  const note = raw.note
+
   if (
-    !isRecord(note) ||
-    !isString(note.pitch) ||
-    !isNumber(note.velocity) ||
-    !isNumber(note.duration_ms) ||
-    !isNumber(note.timestamp_ms)
+    !isRecord(raw) ||
+    raw.type !== 'tick_and_note' ||
+    !isNumber(raw.timestamp_ms) ||
+    !isNumber(raw.price) || 
+    raw.price <= 0 ||
+    !Object.prototype.hasOwnProperty.call(raw, 'note')
   ) {
     return null
   }
+
+  const note = raw.note
+  if (note !== null && !isNoteEvent(note)) return null
+
   return {
     type: 'tick_and_note',
+    timestamp_ms: raw.timestamp_ms,
     price: raw.price,
-    note: {
-      pitch: note.pitch,
-      velocity: note.velocity,
-      duration_ms: note.duration_ms,
-      timestamp_ms: note.timestamp_ms,
-    },
+    note: 
+      note === null
+      ? null
+      : {
+        slot: note.slot,
+        intensity: note.intensity,
+        regime: note.regime,
+        pan: note.pan,
+      },
   }
 }
