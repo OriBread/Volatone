@@ -4,6 +4,8 @@ Every value has a safe development default, so the app boots with zero setup.
 In production the same names are overridden via real environment variables.
 """
 
+from typing import Literal
+
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +19,8 @@ class Settings(BaseSettings):
     )
 
     environment: str = "development"
+    source: Literal["mock", "gemini"] = "mock"
+    mock_seed: int | None = None
     database_url: str = "postgresql://volatone:volatone@localhost:5432/volatone"
     cors_origins: list[str] = ["http://localhost:5173"]
 
