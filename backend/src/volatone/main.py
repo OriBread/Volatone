@@ -1,7 +1,8 @@
 """Application entry point: builds the FastAPI app."""
 
 import asyncio
-from collections.abc import AsyncGenerator
+import logging
+from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -9,30 +10,50 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from volatone import __version__
 from volatone.api.routes import router as rest_router
-from volatone.api.ws import market_data_generator
 from volatone.api.ws import router as ws_router
-from volatone.config import get_settings
+from volatone.api.ws_manager import manager
+from volatone.config import Settings, get_settings
+from volatone.engine.observation import Observation
+from volatone.ingestion.mock_source import mock_observations
+from volatone.pipeline import run_pipeline
+
+logger = logging.getLogger(__name__)
+
+
+def build_source(settings: Settings) -> AsyncIterator[Observation]:
+    if settings.source == "mock":
+        return mock_observations(seed=settings.mock_seed)
+    raise RuntimeError("Gemini source implementation TBD")
+
+
+def _log_task_failure(task: asyncio.Task[None]) -> None:
+    if task.cancelled():
+        return
+
+    exc = task.exception()
+    if exc is not None:
+        logger.error("pipeline crashed", exc_info=exc)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage application startup and shutdown events."""
-    # 1. Startup: Start the single background market data generator
-    background_task = asyncio.create_task(market_data_generator())
+    task = asyncio.create_task(
+        run_pipeline(build_source(get_settings()), manager),
+        name="pipeline",
+    )
+    task.add_done_callback(_log_task_failure)
 
-    yield  # App is running here
+    yield
 
-    # 2. Shutdown: Cancel the background task cleanly
-    background_task.cancel()
+    task.cancel()
     with suppress(asyncio.CancelledError):
-        await background_task
+        await task
 
 
 def create_app() -> FastAPI:
     """Application factory: makes the app testable and configurable."""
     settings = get_settings()
-
-    # Pass the lifespan manager to FastAPI
     app = FastAPI(title="Volatone", version=__version__, lifespan=lifespan)
 
     app.add_middleware(

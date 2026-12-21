@@ -18,20 +18,27 @@ def test_health_returns_ok(client: TestClient) -> None:
     assert response.json()["status"] == "ok"
 
 
-# Verify the history REST endpoint correctly queries and returns database ticks and notes.
-def test_recent_history_returns_ticks_with_derived_notes() -> None:
+def test_recent_history_returns_raw_ticks() -> None:
     app = create_app()
 
     first_timestamp = datetime(2026, 1, 2, 12, 0, tzinfo=UTC)
     second_timestamp = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
-
-    first_tick = Tick(price=65000.0, timestamp=first_timestamp)
-    second_tick = Tick(price=64000.0, timestamp=second_timestamp)
+    first_tick = Tick(
+        stream_id=1,
+        timestamp=first_timestamp,
+        price=65_000.0,
+        volume=5.0,
+    )
+    second_tick = Tick(
+        stream_id=1,
+        timestamp=second_timestamp,
+        price=64_000.0,
+        volume=4.0,
+    )
 
     result = MagicMock()
-    result.scalars.return_value.all.return_value = [first_tick, second_tick]  # newest first
+    result.scalars.return_value.all.return_value = [first_tick, second_tick]
 
-    # Setup mock database session to replace actual
     db = AsyncMock(spec=AsyncSession)
     db.execute.return_value = result
 
@@ -40,11 +47,9 @@ def test_recent_history_returns_ticks_with_derived_notes() -> None:
 
     app.dependency_overrides[get_db] = override_get_db
 
-    # Ensure mocked database session always clears
-    # (prevent db sessions don't leak to other tests)
     try:
         with TestClient(app) as client:
-            response = client.get("/api/history/recent")
+            response = client.get("/api/history/recent?limit=2")
     finally:
         app.dependency_overrides.clear()
 
@@ -52,10 +57,13 @@ def test_recent_history_returns_ticks_with_derived_notes() -> None:
     assert response.json() == [
         {
             "timestamp": first_timestamp.isoformat(),
-            "price": 65000.0,
-            "pitch": "Bb5",
-            "velocity": 127,
+            "price": 65_000.0,
+            "volume": 5.0,
+        },
+        {
+            "timestamp": second_timestamp.isoformat(),
+            "price": 64_000.0,
+            "volume": 4.0,
         },
     ]
-
     db.execute.assert_awaited_once()
