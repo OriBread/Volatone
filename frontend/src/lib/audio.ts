@@ -1,6 +1,9 @@
 import type { NoteEvent } from '../types/events'
 import * as Tone from 'tone'
 
+import { durationMs } from './mapping'
+import { pitchForSlot } from './scale'
+
 export interface AudioEngine {
   /** Unlock the AudioContext and build the instrument. Must happen in a user gesture. */
   start(): Promise<void>
@@ -59,16 +62,18 @@ export function createAudioEngine(): AudioEngine {
   // correction, and trigger
   const scheduleInternal = (note: NoteEvent, delayMs: number) => {
     if (!voice) return
-    const velocity = VELOCITY_FLOOR + (1 - VELOCITY_FLOOR) * (note.velocity / 127)
+    const pitch = pitchForSlot(note.slot)
+    const velocity = VELOCITY_FLOOR + (1 - VELOCITY_FLOOR) * note.intensity
+    const duration = seconds(durationMs(note.regime))
 
     // Where "delayMs from now" sits on the audio clock. Tone.now() already
     // includes the lookAhead, so the scheduled time is pulled earlier by the
-    // lookAhead and the hardware latency; the note then *emerges* from the
+    // lookAhead and the hardware latency; the note then *emerges* from the 
     // speakers at exactly the intended moment instead of after both delays.
     const target = Tone.now() + seconds(delayMs)
-    const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S - outputLatencyS(), Tone.now())
+    const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S = outputLatencyS(), Tone.now())
 
-    voice.triggerAttackRelease(note.pitch, seconds(note.duration_ms), when, velocity)
+    voice.triggerAttackRelease(pitch, duration, when, velocity)
   }
 
   return {
