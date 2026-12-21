@@ -36,7 +36,7 @@ export default function App() {
   // Sound fires on the audio clock exactly when the note crosses the playhead
   // (TRAVEL_MS after arrival; the engine corrects lookAhead + hardware latency).
   const { status: streamStatus, events } = useVolatoneStream(streamUrl(), (event) => {
-    audio.schedule(event.note, TRAVEL_MS)
+    if (event.note) audio.schedule(event.note, TRAVEL_MS)
   })
 
   // Memoised on `events` so a silent stream re-renders nothing below
@@ -71,6 +71,8 @@ export default function App() {
       // arrive from here on.
       const now = performance.now()
       for (const event of events) {
+        if (event.note === null) continue
+        
         const remainingMs = TRAVEL_MS - (now - event.arrivedAt)
         if (remainingMs > clampThresholdMs()) {
           audio.schedule(event.note, remainingMs)
