@@ -114,7 +114,7 @@ async def mock_observations(
     while True:
         sigma, rate = _regime(profile, bar_index)
 
-        if not after_gap and rng.random() < profile.gap_prob_per_bar:
+        if rng.random() < profile.gap_prob_per_bar:
             gap_bars = rng.randint(profile.gap_min_bars, profile.gap_max_bars)
             for _ in range(gap_bars):
                 await sleep(profile.interval_s)
