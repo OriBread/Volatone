@@ -1,11 +1,10 @@
 /**
  * Pulse shape for a just-played note in the piano roll.
  *
- * Pure function of time: NotesLayer feeds it
- * elapsed-since-crossing each rAF frame. The hold length is the note's
- * `duration_ms` — the SAME quantity lib/audio.ts passes to
- * `triggerAttackRelease`, so the visual pulse lasts exactly as long as the
- * sound does and the two can never drift apart.
+ * Pure function of time: NotesLayer feeds it elapsed-since-crossing
+ * each rAF frame. The hold length is the note's mapped duration,
+ * shared with lib/audio.ts so the visual pulse lasts as long as
+ * the sound.
  */
 
 /** How long the pulse eases back to 0 once the sound has finished, settling

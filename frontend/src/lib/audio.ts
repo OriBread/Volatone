@@ -1,6 +1,9 @@
 import type { NoteEvent } from '../types/events'
 import * as Tone from 'tone'
 
+import { durationMs } from './mapping'
+import { pitchForSlot } from './scale'
+
 export interface AudioEngine {
   /** Unlock the AudioContext and build the instrument. Must happen in a user gesture. */
   start(): Promise<void>
@@ -54,12 +57,15 @@ export function clampThresholdMs(): number {
 
 export function createAudioEngine(): AudioEngine {
   let voice: Tone.PolySynth | null = null
+  let panner: Tone.Panner | null = null
 
   // Single source of truth for sounding a note: velocity floor, latency
   // correction, and trigger
   const scheduleInternal = (note: NoteEvent, delayMs: number) => {
-    if (!voice) return
-    const velocity = VELOCITY_FLOOR + (1 - VELOCITY_FLOOR) * (note.velocity / 127)
+    if (!voice || !panner) return
+    const pitch = pitchForSlot(note.slot)
+    const velocity = VELOCITY_FLOOR + (1 - VELOCITY_FLOOR) * note.intensity
+    const duration = seconds(durationMs(note.regime))
 
     // Where "delayMs from now" sits on the audio clock. Tone.now() already
     // includes the lookAhead, so the scheduled time is pulled earlier by the
@@ -68,7 +74,9 @@ export function createAudioEngine(): AudioEngine {
     const target = Tone.now() + seconds(delayMs)
     const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S - outputLatencyS(), Tone.now())
 
-    voice.triggerAttackRelease(note.pitch, seconds(note.duration_ms), when, velocity)
+    // TODO(P18): proper pan law and filter/intensity mapping
+    panner.pan.setValueAtTime(note.pan, when)
+    voice.triggerAttackRelease(pitch, duration, when, velocity)
   }
 
   return {
@@ -94,12 +102,15 @@ export function createAudioEngine(): AudioEngine {
         envelope: {
           attack: 0.003, // near-instant onset so each datum is a distinct event
           decay: 0.12,
-          sustain: 0.25, // non-zero so duration_ms is audible as a held tail
+          sustain: 0.25, // non-zero so the regime-mapped duration is audible as a held tail
           release: 0.12, // short fade, no tail
           releaseCurve: 'exponential',
         },
         volume: 0,
-      }).toDestination()
+      })
+      panner = new Tone.Panner(0)
+      voice.connect(panner)
+      panner.toDestination()
     },
 
     play(note) {
@@ -113,7 +124,9 @@ export function createAudioEngine(): AudioEngine {
     stop: () => {
       voice?.releaseAll()
       voice?.dispose()
+      panner?.dispose()
       voice = null
+      panner = null
     },
   }
 }

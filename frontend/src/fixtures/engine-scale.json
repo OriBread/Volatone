@@ -1,4 +1,4 @@
 {
   "notes": ["C4", "Eb4", "F4", "G4", "Bb4", "C5", "Eb5", "F5", "G5", "Bb5"],
-  "description": "Canonical engine scale. backend/tests/test_engine.py asserts engine/core.py PENTATONIC_NOTES matches this list; frontend/src/lib/layout.test.ts asserts every pitch here has a lane in the roll."
+  "description": "Canonical engine scale. backend/tests/test_engine_contracts.py asserts EngineConfig().n_slots equals notes.length; frontend/src/lib/layout.test.ts asserts a lane per note. The backend owns slots; this file owns pitch names."
 }
