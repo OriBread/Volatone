@@ -26,7 +26,7 @@ class NoteEvent(BaseModel):
         le=_CFG.regime_clip,
         description="Volatility regime",
     )
-    pan: flat = Field(
+    pan: float = Field(
         ge=-1.0,
         le=1.0,
         description="Stereo position; bids left (negative)",
