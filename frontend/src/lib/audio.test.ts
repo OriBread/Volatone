@@ -7,6 +7,9 @@ const fakes = vi.hoisted(() => ({
   trigger: vi.fn(),
   releaseAll: vi.fn(),
   dispose: vi.fn(),
+  connect: vi.fn(),
+  setPanValue: vi.fn(),
+  pannerDispose: vi.fn(),
 }))
 
 vi.mock('tone', () => ({
@@ -19,12 +22,17 @@ vi.mock('tone', () => ({
   }),
   MonoSynth: class {},
   PolySynth: class {
-    toDestination() {
-      return this
-    }
+    connect = fakes.connect
     triggerAttackRelease = fakes.trigger
     releaseAll = fakes.releaseAll
     dispose = fakes.dispose
+  },
+  Panner: class {
+    pan = { setValueAtTime: fakes.setPanValue }
+    toDestination() {
+      return this
+    }
+    dispose = fakes.pannerDispose
   },
 }))
 
@@ -60,6 +68,7 @@ describe('createAudioEngine', () => {
     // now(10) + 2 s - LOOKAHEAD_S(0.1) - AUDIO_SYNC_TRIM_MS(0.05) - outputLatency(0.1): the note must be
     // queued on the audio thread to emerge 2 s from the scheduling instant,
     // not 2.25 s (the classic Tone.now() lateness).
+    expect(fakes.setPanValue).toHaveBeenCalledWith(note.pan, 11.75)
     expect(fakes.trigger).toHaveBeenCalledWith(
       SCALE_NOTES[1],
       durationMs(0) / 1000,
@@ -70,9 +79,11 @@ describe('createAudioEngine', () => {
 
   it('goes silent again after stop()', async () => {
     fakes.trigger.mockClear()
+    fakes.pannerDispose.mockClear()
     const audio = createAudioEngine()
     await audio.start()
     audio.stop()
+    expect(fakes.pannerDispose).toHaveBeenCalledTimes(1)
     audio.play(note)
     expect(fakes.trigger).not.toHaveBeenCalled()
   })

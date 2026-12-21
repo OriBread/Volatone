@@ -57,11 +57,12 @@ export function clampThresholdMs(): number {
 
 export function createAudioEngine(): AudioEngine {
   let voice: Tone.PolySynth | null = null
+  let panner: Tone.Panner | null = null
 
   // Single source of truth for sounding a note: velocity floor, latency
   // correction, and trigger
   const scheduleInternal = (note: NoteEvent, delayMs: number) => {
-    if (!voice) return
+    if (!voice || !panner) return
     const pitch = pitchForSlot(note.slot)
     const velocity = VELOCITY_FLOOR + (1 - VELOCITY_FLOOR) * note.intensity
     const duration = seconds(durationMs(note.regime))
@@ -73,6 +74,8 @@ export function createAudioEngine(): AudioEngine {
     const target = Tone.now() + seconds(delayMs)
     const when = Math.max(target - LOOKAHEAD_S - AUDIO_SYNC_TRIM_S - outputLatencyS(), Tone.now())
 
+    // TODO(P18): proper pan law and filter/intensity mapping
+    panner.pan.setValueAtTime(note.pan, when)
     voice.triggerAttackRelease(pitch, duration, when, velocity)
   }
 
@@ -104,7 +107,10 @@ export function createAudioEngine(): AudioEngine {
           releaseCurve: 'exponential',
         },
         volume: 0,
-      }).toDestination()
+      })
+      panner = new Tone.Panner(0)
+      voice.connect(panner)
+      panner.toDestination()
     },
 
     play(note) {
@@ -118,7 +124,9 @@ export function createAudioEngine(): AudioEngine {
     stop: () => {
       voice?.releaseAll()
       voice?.dispose()
+      panner?.dispose()
       voice = null
+      panner = null
     },
   }
 }
