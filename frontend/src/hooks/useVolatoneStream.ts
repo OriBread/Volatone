@@ -8,7 +8,6 @@ export type StreamEvent = TickAndNote & { id: number; arrivedAt: number }
 
 export interface StreamState {
   status: ConnectionStatus
-  latest: StreamEvent | null
   events: StreamEvent[] // the most recent MAX_EVENTS, oldest first
 }
 
@@ -27,7 +26,6 @@ export function useVolatoneStream(
 ): StreamState {
   const [state, setState] = useState<StreamState>({
     status: 'connecting',
-    latest: null,
     events: [],
   })
 
@@ -68,7 +66,6 @@ export function useVolatoneStream(
         onEventRef.current?.(stamped) // run the latest callback
         setState((s) => ({
           ...s,
-          latest: stamped,
           events: [...s.events, stamped].slice(-MAX_EVENTS),
         }))
       }
