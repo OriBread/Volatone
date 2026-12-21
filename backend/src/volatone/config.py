@@ -4,9 +4,8 @@ Every value has a safe development default, so the app boots with zero setup.
 In production the same names are overridden via real environment variables.
 """
 
-from typing import Literal
-
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

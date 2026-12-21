@@ -6,6 +6,7 @@ from volatone.engine.params import EngineConfig
 
 _CFG = EngineConfig()
 
+
 class NoteEvent(BaseModel):
     """What the engine decided for one bar. The browser decides how it sounds."""
 

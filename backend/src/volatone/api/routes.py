@@ -35,10 +35,12 @@ async def get_recent_ticks(
     limit: int = 50,
     db: AsyncSession = Depends(get_db),  # noqa: B008 NB: DI via parametetrised db
 ) -> list[dict[str, Any]]:
-    """Raw recent ticks. Notes are no longer derived here: they need stored Observations. TODO(P19)"""
+    """Raw recent ticks. Notes are no longer derived here:
+    they need stored Observations. TODO(P19)
+    """
     query = select(Tick).order_by(desc(Tick.timestamp)).limit(limit)
-    ticks = list((await db.execute(query)).scalars().all()) 
-    
+    ticks = list((await db.execute(query)).scalars().all())
+
     return [
         {
             "timestamp": tick.timestamp.isoformat(),

@@ -33,4 +33,6 @@ def step(
 
     return new_state, NoteDecision(slot, intensity, regime, pan)
 
-# Scale pitch names live in frontend/src/fixtures/engine-scale.json; backend owns slots only.
+
+# Scale pitch names live in frontend/src/fixtures/engine-scale.json;
+# backend owns slots.

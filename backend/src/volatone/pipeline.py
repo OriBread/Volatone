@@ -11,8 +11,10 @@ from volatone.schemas.events import NoteEvent, TickAndNote
 
 logger = logging.getLogger(__name__)
 
+
 class Broadcaster(Protocol):
     async def broadcast(self, message: dict[str, Any]) -> None: ...
+
 
 def to_message(
     obs: Observation,
@@ -34,6 +36,7 @@ def to_message(
         note=note,
     )
 
+
 async def run_pipeline(
     source: AsyncIterator[Observation],
     broadcaster: Broadcaster,
@@ -47,5 +50,5 @@ async def run_pipeline(
         state, decision = step(state, obs, cfg)
         message = to_message(obs, decision).model_dump(mode="json")
         await broadcaster.broadcast(message)
-    
+
     logger.warning("observation source ended")

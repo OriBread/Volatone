@@ -19,6 +19,7 @@ from volatone.pipeline import run_pipeline
 
 logger = logging.getLogger(__name__)
 
+
 def build_source(settings: Settings) -> AsyncIterator[Observation]:
     if settings.source == "mock":
         return mock_observations(seed=settings.mock_seed)
@@ -28,7 +29,7 @@ def build_source(settings: Settings) -> AsyncIterator[Observation]:
 def _log_task_failure(task: asyncio.Task[None]) -> None:
     if task.cancelled():
         return
-    
+
     exc = task.exception()
     if exc is not None:
         logger.error("pipeline crashed", exc_info=exc)
