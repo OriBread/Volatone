@@ -11,8 +11,8 @@ export function PianoRollFrame({ children }: PianoRollFrameProps) {
   // Exposed as a CSS variable so the notes layer can line up with the drawn playhead.
   const frameStyle = { '--playhead-x': `${PLAYHEAD_X_PERCENT}%` } as CSSProperties
 
-  // Every chromatic pitch in the engine range has an equal-height lane. Naturals
-  // also carry labels; every emitted pitch should find a lane or fail the fixture test.
+  // Lane heights follow the natural/accidental key-width ratio. Naturals also
+  // carry labels; every emitted pitch should find a lane or fail the fixture test.
   const naturals = ROLL_LANES.filter((lane) => !lane.accidental)
   const accidentals = ROLL_LANES.filter((lane) => lane.accidental)
 
@@ -49,7 +49,7 @@ export function PianoRollFrame({ children }: PianoRollFrameProps) {
           })}
         </ol>
 
-        {/* Accidentals share semitone-sized lanes with naturals. */}
+        {/* Accidentals use narrower lanes than naturals. */}
         {accidentals.map((lane) => (
           <div
             key={lane.pitch}

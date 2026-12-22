@@ -21,6 +21,7 @@ export const TRAVEL_MS = 4000
 
 const PITCH_CLASSES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const NATURAL_CLASSES = new Set(['C', 'D', 'E', 'F', 'G', 'A', 'B'])
+const ACCIDENTAL_WIDTH_RATIO = 13.7 / 23.5
 
 /** Engine spellings are flattened (Eb3, Bb3): map them onto sharp lanes. */
 const FLAT_TO_SHARP: Record<string, string> = {
@@ -66,8 +67,8 @@ export interface LaneSpec {
 /**
  * Generate chromatic lanes for every pitch in the range of the engine scale.
  *
- * Each semitone takes an equal-height lane. The result is shared by the frame
- * and notes layer.
+ * Lane heights scale to the natural and accidental key-width ratio. The result
+ * is shared by the frame and notes layer.
  */
 export function rollPitchRange(pitches: readonly string[]): LaneSpec[] {
   if (pitches.length === 0) {
@@ -95,15 +96,22 @@ export function rollPitchRange(pitches: readonly string[]): LaneSpec[] {
     })
   }
 
-  const laneHeight = 100 / semitones.length
-  const lanes = semitones.map((semitone, index): LaneSpec => ({
-    pitch: semitone.pitch,
-    accidental: semitone.accidental,
-    topPct: (semitones.length - 1 - index) * laneHeight,
-    heightPct: laneHeight,
-  }))
-
-  return lanes.sort((a, b) => a.topPct - b.topPct)
+  const totalWidth = semitones.reduce(
+    (total, semitone) => total + (semitone.accidental ? ACCIDENTAL_WIDTH_RATIO : 1),
+    0,
+  )
+  let topPct = 0
+  return [...semitones].reverse().map((semitone): LaneSpec => {
+    const heightPct = ((semitone.accidental ? ACCIDENTAL_WIDTH_RATIO : 1) / totalWidth) * 100
+    const lane = {
+      pitch: semitone.pitch,
+      accidental: semitone.accidental,
+      topPct,
+      heightPct,
+    }
+    topPct += heightPct
+    return lane
+  })
 }
 
 /** Canonical lanes derived from the engine scale fixture.  */

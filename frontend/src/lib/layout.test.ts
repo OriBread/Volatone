@@ -49,7 +49,7 @@ describe('engine scale ↔ roll lanes contract', () => {
     expect(new Set(laneNames).size).toBe(laneNames.length)
   })
 
-  it('spaces pitches by semitone distance, including adjacent natural notes', () => {
+  it('scales lane and pitch spacing by the natural-to-accidental width ratio', () => {
     const laneFor = (pitch: string) => {
       const lane = ROLL_LANES.find((entry) => entry.pitch === pitch)
       if (lane === undefined) throw new Error(`Missing lane for ${pitch}`)
@@ -57,12 +57,16 @@ describe('engine scale ↔ roll lanes contract', () => {
     }
 
     const c4 = laneFor('C4')
+    const cSharp4 = laneFor('C#4')
     const d4 = laneFor('D4')
     const e4 = laneFor('E4')
     const f4 = laneFor('F4')
+    const center = (lane: (typeof ROLL_LANES)[number]) => lane.topPct + lane.heightPct / 2
 
-    expect(Math.abs(c4.topPct - d4.topPct)).toBeCloseTo(c4.heightPct * 2)
-    expect(Math.abs(e4.topPct - f4.topPct)).toBeCloseTo(e4.heightPct)
+    expect(cSharp4.heightPct / c4.heightPct).toBeCloseTo(13.7 / 23.5)
+    expect(Math.abs(center(c4) - center(d4)) / Math.abs(center(e4) - center(f4))).toBeCloseTo(
+      1 + 13.7 / 23.5,
+    )
   })
 })
 
