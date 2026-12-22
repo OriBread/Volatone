@@ -11,15 +11,10 @@ export function PianoRollFrame({ children }: PianoRollFrameProps) {
   // Exposed as a CSS variable so the notes layer can line up with the drawn playhead.
   const frameStyle = { '--playhead-x': `${PLAYHEAD_X_PERCENT}%` } as CSSProperties
 
-  // The roll derives chromatic lanes from the engine-scale fixture. Naturals are
-  // full lanes and accidentals are thin in-between lanes. Every pitch emitted by
-  // the engine should therefore find a lane or fail the fixture contract test.
+  // Every chromatic pitch in the engine range has an equal-height lane. Naturals
+  // also carry labels; every emitted pitch should find a lane or fail the fixture test.
   const naturals = ROLL_LANES.filter((lane) => !lane.accidental)
   const accidentals = ROLL_LANES.filter((lane) => lane.accidental)
-
-  const gridStyle: CSSProperties = {
-    gridTemplateRows: `repeat(${naturals.length}, minmax(0, 1fr))`,
-  }
 
   return (
     <figure className="m-0 flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
@@ -27,16 +22,21 @@ export function PianoRollFrame({ children }: PianoRollFrameProps) {
         style={frameStyle}
         className="piano-roll-bg relative min-h-0 flex-1 overflow-hidden rounded-sm border border-slate-200"
       >
-        <ol aria-label="Pitch lanes" style={gridStyle} className="absolute inset-0 grid">
+        <ol aria-label="Pitch lanes" className="absolute inset-0">
           {naturals.map((lane, index) => {
             const isLast = index === naturals.length - 1
             return (
               <li
                 key={lane.pitch}
-                style={LABEL_OFFSET}
-                className={`flex min-h-0 items-center ${
-                  isLast ? '' : 'border-b border-slate-200/70'
-                }`}
+                style={{
+                  ...LABEL_OFFSET,
+                  position: 'absolute',
+                  top: `${lane.topPct}%`,
+                  height: `${lane.heightPct}%`,
+                  width: '100%',
+                  boxSizing: 'border-box',
+                }}
+                className={`flex items-center ${isLast ? '' : 'border-b border-slate-200/70'}`}
               >
                 <span
                   className="font-display text-sm leading-none font-bold tracking-[0.08em]
@@ -49,7 +49,7 @@ export function PianoRollFrame({ children }: PianoRollFrameProps) {
           })}
         </ol>
 
-        {/* Accidentals: thin in-between rows over the natural-lane boundaries. */}
+        {/* Accidentals share semitone-sized lanes with naturals. */}
         {accidentals.map((lane) => (
           <div
             key={lane.pitch}

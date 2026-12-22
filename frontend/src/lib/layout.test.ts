@@ -48,6 +48,22 @@ describe('engine scale ↔ roll lanes contract', () => {
     const laneNames = ROLL_LANES.map((lane) => lane.pitch)
     expect(new Set(laneNames).size).toBe(laneNames.length)
   })
+
+  it('spaces pitches by semitone distance, including adjacent natural notes', () => {
+    const laneFor = (pitch: string) => {
+      const lane = ROLL_LANES.find((entry) => entry.pitch === pitch)
+      if (lane === undefined) throw new Error(`Missing lane for ${pitch}`)
+      return lane
+    }
+
+    const c4 = laneFor('C4')
+    const d4 = laneFor('D4')
+    const e4 = laneFor('E4')
+    const f4 = laneFor('F4')
+
+    expect(Math.abs(c4.topPct - d4.topPct)).toBeCloseTo(c4.heightPct * 2)
+    expect(Math.abs(e4.topPct - f4.topPct)).toBeCloseTo(e4.heightPct)
+  })
 })
 
 describe('normalizePitch', () => {
