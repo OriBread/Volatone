@@ -21,6 +21,7 @@ export const TRAVEL_MS = 4000
 
 const PITCH_CLASSES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const NATURAL_CLASSES = new Set(['C', 'D', 'E', 'F', 'G', 'A', 'B'])
+const ACCIDENTAL_WIDTH_RATIO = 13.7 / 23.5
 
 /** Engine spellings are flattened (Eb3, Bb3): map them onto sharp lanes. */
 const FLAT_TO_SHARP: Record<string, string> = {
@@ -66,8 +67,8 @@ export interface LaneSpec {
 /**
  * Generate chromatic lanes for every pitch in the range of the engine scale.
  *
- * Naturals take full lanes. Accidentals are thinner rows positioned between
- * flanking natural pitches. The result is shared by the frame and notes layer.
+ * Lane heights scale to the natural and accidental key-width ratio. The result
+ * is shared by the frame and notes layer.
  */
 export function rollPitchRange(pitches: readonly string[]): LaneSpec[] {
   if (pitches.length === 0) {
@@ -81,10 +82,7 @@ export function rollPitchRange(pitches: readonly string[]): LaneSpec[] {
   const semitones: {
     pitch: string
     accidental: boolean
-    naturalRow: number | null
   }[] = []
-
-  let naturalCount = 0
 
   for (let midi = lowestMidi; midi <= highestMidi; midi++) {
     const pitchClass = PITCH_CLASSES[((midi % 12) + 12) % 12]
@@ -95,47 +93,25 @@ export function rollPitchRange(pitches: readonly string[]): LaneSpec[] {
     semitones.push({
       pitch,
       accidental,
-      naturalRow: accidental ? null : naturalCount++,
     })
   }
 
-  const naturalHeight = 100 / naturalCount
-  const accidentalHeight = naturalHeight * 0.5
-
-  const lanes = semitones.map((semitone, index): LaneSpec => {
-    if (semitone.naturalRow !== null) {
-      const row = semitone.naturalRow
-      return {
-        pitch: semitone.pitch,
-        accidental: false,
-        topPct: (naturalCount - 1 - row) * naturalHeight,
-        heightPct: naturalHeight,
-      }
-    }
-
-    let lowerNaturalRow = -1
-    for (let i = index - 1; i >= 0; i--) {
-      const row = semitones[i].naturalRow
-      if (row !== null) {
-        lowerNaturalRow = row
-        break
-      }
-    }
-
-    const boundary =
-      lowerNaturalRow === -1
-        ? 0
-        : (naturalCount - 1 - lowerNaturalRow) * naturalHeight + naturalHeight
-
-    return {
+  const totalWidth = semitones.reduce(
+    (total, semitone) => total + (semitone.accidental ? ACCIDENTAL_WIDTH_RATIO : 1),
+    0,
+  )
+  let topPct = 0
+  return [...semitones].reverse().map((semitone): LaneSpec => {
+    const heightPct = ((semitone.accidental ? ACCIDENTAL_WIDTH_RATIO : 1) / totalWidth) * 100
+    const lane = {
       pitch: semitone.pitch,
-      accidental: true,
-      topPct: Math.max(0, Math.min(boundary - accidentalHeight / 2, 100 - accidentalHeight)),
-      heightPct: accidentalHeight,
+      accidental: semitone.accidental,
+      topPct,
+      heightPct,
     }
+    topPct += heightPct
+    return lane
   })
-
-  return lanes.sort((a, b) => a.topPct - b.topPct)
 }
 
 /** Canonical lanes derived from the engine scale fixture.  */
