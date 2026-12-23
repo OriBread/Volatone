@@ -29,7 +29,7 @@ class BarBuilder:
         bid_depth: float,
         ask_depth: float,
     ) -> None:
-        """Store the latest book snapshot after validating int."""
+        """Store the latest book snapshot after validating values."""
         values = (best_bid, best_ask, bid_depth, ask_depth)
         if not all(math.isfinite(value) for value in values):
             raise ValueError("book values must be finite")

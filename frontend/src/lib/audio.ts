@@ -26,7 +26,7 @@ export interface AudioEngine {
   stop(): void
 }
 
-/** Low-velocity notes sound no softer than this fraction of full loudness. */
+/** Keep quiet notes above this fraction of full loudness. */
 const VELOCITY_FLOOR = 0.25
 
 /** Tone's lookAhead (0.1 default, adjust for delay): how far ahead Tone.now() sits from the real clock. */
@@ -59,8 +59,7 @@ export function createAudioEngine(): AudioEngine {
   let voice: Tone.PolySynth | null = null
   let panner: Tone.Panner | null = null
 
-  // Single source of truth for sounding a note: velocity floor, latency
-  // correction, and trigger
+  // intensity-to-loudness mapping, latency correction
   const scheduleInternal = (note: NoteEvent, delayMs: number) => {
     if (!voice || !panner) return
     const pitch = pitchForSlot(note.slot)

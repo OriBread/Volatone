@@ -46,7 +46,7 @@ describe('createAudioEngine', () => {
     expect(fakes.trigger).not.toHaveBeenCalled()
   })
 
-  it('plays immediately once started, with ms→seconds and floored velocity', async () => {
+  it('plays immediately once started, with ms→seconds and intensity-scaled loudness', async () => {
     const audio = createAudioEngine()
     await audio.start()
     audio.play(note)

@@ -8,13 +8,10 @@ from volatone.schemas.events import TickAndNote
 
 WIRE_SAMPLES = json.loads(
     (
-        Path(__file__).resolve().parents[2]
-        / "frontend"
-        / "src"
-        / "fixtures"
-        / "wire-samples.json"
+        Path(__file__).resolve().parents[2] / "frontend" / "src" / "fixtures" / "wire-samples.json"
     ).read_text()
 )["samples"]
+
 
 @pytest.mark.parametrize("sample", WIRE_SAMPLES)
 def test_wire_contract_sample(sample: dict[str, object]) -> None:

@@ -1,55 +1,54 @@
 {
-    "description": "Wire contract samples. Asserted by backend/tests/test_wire_contract.py and frontend/src/lib/wire.test.ts.",
-    "samples": [
-        {
-            "name": "sounding bar",
-            "valid": true,
-            "message": {
-                "type": "tick_and_note",
-                "timestamp_ms": 1700000000000,
-                "price": 65012.5,
-                "note": { "slot": 4, "intensity": 0.5, 
-                "regime": 0.0, "pan": -0.1 }
-            }
-        },
-        {
-            "name": "silent bar",
-            "valid": true,
-            "message": {
-                "type": "tick_and_note",
-                "timestamp_ms": 1700000001000,
-                "price": 65012.5,
-                "note": null
-            }
-        },     
-        {
-            "name": "slot too high",
-            "valid": false,
-            "message": {
-                "type": "tick_and_note",
-                "timestamp_ms": 1,
-                "price": 1.0,
-                "note": { "slot": 10, "intensity": 0.5, "regime": 0, "pan": 0 }
-            }
-        },
-        {
-            "name": "intensity too high",
-            "valid": false,
-            "message": {
-                "type": "tick_and_note",
-                "timestamp_ms": 1,
-                "price": 1.0,
-                "note": { "slot": 1, "intensity": 1.2, "regime": 0, "pan": 0 }
-            }
-        },
-        {
-            "name": "missing note key",
-            "valid": false,
-            "message": {
-                "type": "tick_and_note",
-                "timestamp_ms": 1,
-                "price": 1.0
-            }
-        } 
-    ]
+  "description": "Wire contract samples. Asserted by backend/tests/test_wire_contract.py and frontend/src/lib/wire.test.ts.",
+  "samples": [
+    {
+      "name": "sounding bar",
+      "valid": true,
+      "message": {
+        "type": "tick_and_note",
+        "timestamp_ms": 1700000000000,
+        "price": 65012.5,
+        "note": { "slot": 4, "intensity": 0.5, "regime": 0.0, "pan": -0.1 }
+      }
+    },
+    {
+      "name": "silent bar",
+      "valid": true,
+      "message": {
+        "type": "tick_and_note",
+        "timestamp_ms": 1700000001000,
+        "price": 65012.5,
+        "note": null
+      }
+    },
+    {
+      "name": "slot too high",
+      "valid": false,
+      "message": {
+        "type": "tick_and_note",
+        "timestamp_ms": 1,
+        "price": 1.0,
+        "note": { "slot": 10, "intensity": 0.5, "regime": 0, "pan": 0 }
+      }
+    },
+    {
+      "name": "intensity too high",
+      "valid": false,
+      "message": {
+        "type": "tick_and_note",
+        "timestamp_ms": 1,
+        "price": 1.0,
+        "note": { "slot": 1, "intensity": 1.2, "regime": 0, "pan": 0 }
+      }
+    },
+    {
+      "name": "missing note key",
+      "valid": false,
+      "message": {
+        "type": "tick_and_note",
+        "timestamp_ms": 1,
+        "price": 1.0
+      }
+    }
+  ]
 }

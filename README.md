@@ -5,7 +5,7 @@
 
 Volatone is a real-time data translation framework designed to ingest high-frequency market data and algorithmically transform order book dynamics into live, multi-instrument musical compositions. Whilst music convention is shaped by history, culture and tradition, there are consistent enough psychoacoustic signals mappable to this domain space which I intend to explore.
 
-Rather than simply mapping a lagging closing price to a basic sound graph, this project aims to sonify the underlying **market behaviour, liquidity depth, and order book velocity**, eventually extending to longer time horizons. The end goal is to interpret these financial microstructural patterns through the rulesets of harmonic music theory, and *(hopefully)* make some pleasant-sounding music from the madness.
+Rather than simply mapping a lagging closing price to a basic sound graph, this project aims to sonify the underlying **market behaviour and liquidity depth.**, eventually extending to longer time horizons. The end goal is to interpret these financial microstructural patterns through the rulesets of harmonic music theory, and *(hopefully)* make some pleasant-sounding music from the madness.
 
 
 ## Architecture
