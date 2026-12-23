@@ -1,6 +1,6 @@
 # 5. The backend engine (temporarily) utilises very basic processing logic on incoming tick data
 
-Status: accepted
+Status: Superseded by 0008
 
 ## Context
 During the setup/MVP stages of this project where I need to ensure all the components work together robustly and cleanly, the actual mechanism for sonification is not a priority.

@@ -5,17 +5,17 @@
 
 Volatone is a real-time data translation framework designed to ingest high-frequency market data and algorithmically transform order book dynamics into live, multi-instrument musical compositions. Whilst music convention is shaped by history, culture and tradition, there are consistent enough psychoacoustic signals mappable to this domain space which I intend to explore.
 
-Rather than simply mapping a lagging closing price to a basic sound graph, this project aims to sonify the underlying **market behaviour, liquidity depth, and order book velocity**, eventually extending to longer time horizons. The end goal is to interpret these financial microstructural patterns through the rulesets of harmonic music theory, and *(hopefully)* make some pleasant-sounding music from the madness.
+Rather than simply mapping a lagging closing price to a basic sound graph, this project aims to sonify the underlying **market behaviour and liquidity depth.**, eventually extending to longer time horizons. The end goal is to interpret these financial microstructural patterns through the rulesets of harmonic music theory, and *(hopefully)* make some pleasant-sounding music from the madness.
 
 
-## Rough architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-    X[Exchange feed] -- WebSocket --> B[Backend: FastAPI + engine]
-    B <-- SQL --> D[(Postgres / TimescaleDB)]
-    B -- WebSocket: note events --> U[Browser: React + Tone.js]
-    C[S3 + CloudFront] -- static app --> U
+    X["Exchange feed (planned)<br/>VOLATONE_SOURCE=mock by default"] -- WebSocket --> B["Backend: FastAPI + engine<br/>Observation → step(state, obs, cfg) → NoteDecision or None"]
+    B <-- "SQL (configured; live pipeline not wired to persistence)" --> D[(Postgres / TimescaleDB)]
+    B -- "WebSocket: tick_and_note" --> U["Browser: React + Tone.js<br/>maps slot to pitch and renders sound"]
+    C["S3 + CloudFront (planned)"] -- static app --> U
 ```
 
 ## Stack
