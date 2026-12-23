@@ -1,9 +1,11 @@
 import asyncio
-import random
-from typing import Any
+from collections.abc import AsyncIterator
 
 import pytest
 from fastapi.testclient import TestClient
+
+from volatone.config import Settings
+from volatone.engine.observation import Observation
 
 
 # Smoke test the WebSocket connection handshake and greeting message.
@@ -17,15 +19,26 @@ def test_websocket_stream_sends_tick_and_note(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    original_sleep = asyncio.sleep
+    async def fake_source() -> AsyncIterator[Observation]:
+        while True:
+            yield Observation(
+                timestamp_ms=1_700_000_000_000,
+                mid=65_012.5,
+                trade_count=1,
+                bid_depth=5.0,
+                ask_depth=5.0,
+            )
+            await asyncio.sleep(0.01)
 
-    async def yield_to_event_loop(_: float) -> None:
-        await original_sleep(0)
+    def fake_build_source(_settings: Settings) -> AsyncIterator[Observation]:
+        return fake_source()
 
-    monkeypatch.setattr(asyncio, "sleep", yield_to_event_loop)
-    monkeypatch.setattr(random, "uniform", lambda _low, _high: 100.0)
+    monkeypatch.setattr("volatone.main.build_source", fake_build_source)
 
     with client.websocket_connect("/ws/stream") as websocket:
-        message: dict[str, Any] = websocket.receive_json()
+        message: dict[str, object] = websocket.receive_json()
 
     assert message["type"] == "tick_and_note"
+    assert "timestamp_ms" in message
+    assert "price" in message
+    assert "note" in message

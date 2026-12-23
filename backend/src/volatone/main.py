@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     yield
 
     task.cancel()
-    with suppress(asyncio.CancelledError):
+    with suppress(asyncio.CancelledError, Exception):
         await task
 
 
