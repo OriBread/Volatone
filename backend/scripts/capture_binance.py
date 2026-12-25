@@ -17,6 +17,8 @@ from websockets.exceptions import ConnectionClosed
 type Bucket = Literal["trade", "depth", "reply", "other"]
 type Frame = tuple[int, object]
 
+DEFAULT_URL = "wss://stream.binance.com:9443/stream"
+
 
 class HeartbeatHandler(logging.Handler):
     def __init__(self) -> None:
@@ -45,11 +47,11 @@ def nonnegative_int(value: str) -> int:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Capture Gemini WebSocket messages.")
-    parser.add_argument("--url", default="wss://ws.gemini.com")
-    parser.add_argument("--symbol", default="btcusd")
+    parser = argparse.ArgumentParser(description="Capture Binance Spot WebSocket messages.")
+    parser.add_argument("--url", default=DEFAULT_URL)
+    parser.add_argument("--symbol", default="btcusdt")
     parser.add_argument("--seconds", type=positive_seconds, default=300)
-    parser.add_argument("--out", type=Path, default=Path("tests/fixtures/gemini"))
+    parser.add_argument("--out", type=Path, default=Path("tests/fixtures/binance"))
     parser.add_argument("--keep", type=nonnegative_int, default=25)
     parser.add_argument("--subscribe-json")
     return parser.parse_args()
@@ -61,26 +63,43 @@ def payload_dict(value: object) -> dict[str, object] | None:
 
     data = value.get("data")
     if isinstance(data, dict):
-        if "status" in data or "bids" in data or "asks" in data:
-            return data
-        if all(key in data for key in ("p", "q", "t")):
-            return data
+        return data
 
     return value
+
+
+def extract_book_sides(payload: dict[str, object]) -> tuple[list[object], list[object]] | None:
+    for bid_key, ask_key in (("bids", "asks"), ("b", "a")):
+        bids = payload.get(bid_key)
+        asks = payload.get(ask_key)
+        if isinstance(bids, list) and isinstance(asks, list):
+            return bids, asks
+    return None
+
+
+def is_reply(value: object, payload: dict[str, object] | None) -> bool:
+    for candidate in (value, payload):
+        if not isinstance(candidate, dict):
+            continue
+        if "status" in candidate:
+            return True
+        if "result" in candidate and "id" in candidate:
+            return True
+        if "code" in candidate and "msg" in candidate and "e" not in candidate:
+            return True
+    return False
 
 
 def classify(value: object) -> Bucket:
     if not isinstance(value, dict):
         return "other"
-    if "status" in value:
-        return "reply"
 
     payload = payload_dict(value)
+    if is_reply(value, payload):
+        return "reply"
     if payload is None:
         return "other"
-    if "status" in payload:
-        return "reply"
-    if isinstance(payload.get("bids"), list) and isinstance(payload.get("asks"), list):
+    if extract_book_sides(payload) is not None:
         return "depth"
     if all(key in payload for key in ("p", "q", "t")):
         return "trade"
@@ -135,7 +154,7 @@ def timestamp_keys(value: object) -> set[str]:
     found: set[str] = set()
     if isinstance(value, dict):
         for key, child in value.items():
-            if re.search(r"time|timestamp|^e$", key, re.IGNORECASE):
+            if re.search(r"time|timestamp|^e$|^E$|^T$", key):
                 found.add(key)
             found.update(timestamp_keys(child))
     elif isinstance(value, list):
@@ -172,7 +191,7 @@ def bucket_report(
             container_counts["other"] += 1
 
     rate = count / elapsed_s if elapsed_s > 0 else 0.0
-    lines = [
+    return [
         f"[{name}]",
         f"count: {count}",
         f"messages/sec: {rate:.3f}",
@@ -181,7 +200,6 @@ def bucket_report(
         f"top-level container types: {dict(container_counts)}",
         f"top-level key sets: {dict(key_sets)}",
     ]
-    return lines
 
 
 def depth_report(frames: list[Frame]) -> list[str]:
@@ -204,10 +222,10 @@ def depth_report(frames: list[Frame]) -> list[str]:
         if payload is None:
             continue
 
-        bids = payload.get("bids")
-        asks = payload.get("asks")
-        if not isinstance(bids, list) or not isinstance(asks, list):
+        sides = extract_book_sides(payload)
+        if sides is None:
             continue
+        bids, asks = sides
 
         bid_counts.append(len(bids))
         ask_counts.append(len(asks))
@@ -230,11 +248,11 @@ def depth_report(frames: list[Frame]) -> list[str]:
 
         if len(bid_prices) == len(bids) and len(bid_prices) > 1:
             bid_order_checks += 1
-            if all(left >= right for left, right in zip(bid_prices, bid_prices[1:], strict=False)):
+            if all(left >= right for left, right in zip(bid_prices, bid_prices[1:])):
                 bid_order_ok += 1
         if len(ask_prices) == len(asks) and len(ask_prices) > 1:
             ask_order_checks += 1
-            if all(left <= right for left, right in zip(ask_prices, ask_prices[1:], strict=False)):
+            if all(left <= right for left, right in zip(ask_prices, ask_prices[1:])):
                 ask_order_ok += 1
         if bid_prices and ask_prices:
             comparable_books += 1
@@ -242,11 +260,11 @@ def depth_report(frames: list[Frame]) -> list[str]:
                 crossed_books += 1
 
         seen_timestamp_keys.update(timestamp_keys(value))
-        for update_id in nested_values(value, "lastUpdateId"):
-            update_ids.append(numeric_value(update_id))
+        for key in ("lastUpdateId", "u"):
+            for update_id in nested_values(value, key):
+                update_ids.append(numeric_value(update_id))
 
-    valid_ids = [value for value in update_ids if value is not None]
-    monotonic: str
+    valid_ids = [item for item in update_ids if item is not None]
     if not update_ids:
         monotonic = "not present"
     elif len(valid_ids) != len(update_ids):
@@ -254,14 +272,13 @@ def depth_report(frames: list[Frame]) -> list[str]:
     elif len(valid_ids) < 2:
         monotonic = "insufficient values"
     else:
-        monotonic = (
-            "yes" if all(a <= b for a, b in zip(valid_ids, valid_ids[1:], strict=False)) else "no"
-        )
+        monotonic = "yes" if all(a <= b for a, b in zip(valid_ids, valid_ids[1:])) else "no"
 
     return [
         "[depth diagnostics]",
-        f"level counts per side (bids): {bid_counts}",
-        f"level counts per side (asks): {ask_counts}",
+        f"snapshot count: {len(bid_counts)}",
+        f"level counts per side (bids): {sorted(set(bid_counts))}",
+        f"level counts per side (asks): {sorted(set(ask_counts))}",
         f"price value types: {dict(price_kinds)}",
         f"qty value types: {dict(qty_kinds)}",
         f"bids descending: {bid_order_ok}/{bid_order_checks} checked snapshots",
@@ -269,7 +286,7 @@ def depth_report(frames: list[Frame]) -> list[str]:
         f"timestamp-like keys: {sorted(seen_timestamp_keys)}",
         f"empty-side snapshots: {empty_sides}",
         f"crossed books: {crossed_books}/{comparable_books} comparable snapshots",
-        f"lastUpdateId monotonic: {monotonic}",
+        f"updateId monotonic: {monotonic}",
     ]
 
 
@@ -295,27 +312,43 @@ def trade_report(
 
         event_time = numeric_value(payload.get("E"))
         if event_time is not None:
-            latencies.append(local_ms - event_time / 1_000_000)
+            # Binance Spot defaults E to epoch milliseconds (use / 1e6 only if microseconds).
+            event_ms = event_time / 1_000 if event_time > 1e14 else event_time
+            latencies.append(local_ms - event_ms)
 
         second = int((local_ms - capture_start_ms) / 1_000)
         second = min(max(second, 0), len(per_second) - 1)
         per_second[second] += 1
 
-    ordered_rates = sorted(float(value) for value in per_second)
+    ordered_rates = sorted(float(item) for item in per_second)
     p95_index = max(0, math.ceil(0.95 * len(ordered_rates)) - 1)
-    zero_fraction = sum(value == 0 for value in per_second) / len(per_second)
+    zero_fraction = sum(item == 0 for item in per_second) / len(per_second)
 
     return [
         "[trade diagnostics]",
         f"p value types: {dict(price_kinds)}",
         f"q value types: {dict(qty_kinds)}",
-        f"local_ms - E/1e6 median (ms): {median_text(latencies)}",
-        f"local_ms - E/1e6 max (ms): {max_text(latencies)}",
+        f"local_ms - E median (ms): {median_text(latencies)}",
+        f"local_ms - E max (ms): {max_text(latencies)}",
         f"trades/sec mean: {statistics.fmean(per_second):.3f}",
         f"trades/sec median: {statistics.median(per_second):.3f}",
         f"trades/sec p95: {ordered_rates[p95_index]:.3f}",
         f"zero-trade second fraction: {zero_fraction:.3f}",
     ]
+
+
+def check_reply_error(parsed: object) -> str | None:
+    if not isinstance(parsed, dict):
+        return None
+    payload = payload_dict(parsed)
+    for candidate in (parsed, payload):
+        if not isinstance(candidate, dict):
+            continue
+        if "status" in candidate and candidate["status"] not in (200, "200"):
+            return f"non-200 status: {candidate['status']!r}"
+        if "code" in candidate and "msg" in candidate and "e" not in candidate:
+            return f"error code={candidate['code']!r} msg={candidate['msg']!r}"
+    return None
 
 
 def write_outputs(
@@ -347,15 +380,12 @@ def write_outputs(
     with (out / "raw_sample.jsonl").open("w", encoding="utf-8") as raw_file:
         for local_ms, raw_text in raw_sample:
             raw_file.write(
-                json.dumps(
-                    {"local_ms": local_ms, "raw_text": raw_text},
-                    ensure_ascii=False,
-                )
+                json.dumps({"local_ms": local_ms, "raw_text": raw_text}, ensure_ascii=False)
                 + "\n"
             )
 
     report = [
-        "S0 Gemini capture report",
+        "S0 Binance capture report",
         f"elapsed seconds: {elapsed_s:.3f}",
         f"termination reason: {termination}",
         f"heartbeat PING records: {heartbeat_counts['PING']}",
@@ -373,16 +403,14 @@ def write_outputs(
 
 
 async def capture(args: argparse.Namespace) -> int:
+    symbol = args.symbol.lower()
     subscribe = args.subscribe_json
     if subscribe is None:
         subscribe = json.dumps(
             {
-                "id": 1,
                 "method": "SUBSCRIBE",
-                "params": [
-                    f"{args.symbol}@trade",
-                    f"{args.symbol}@depth5@100ms",
-                ],
+                "params": [f"{symbol}@trade", f"{symbol}@depth5@100ms"],
+                "id": 1,
             }
         )
 
@@ -396,7 +424,8 @@ async def capture(args: argparse.Namespace) -> int:
     raw_sample: list[tuple[int, str]] = []
     status_failure = False
     termination = "requested duration elapsed"
-    capture_start_ms = 0
+    capture_start_ms = time.time_ns() // 1_000_000
+    elapsed_s = 0.0
 
     client_logger = logging.getLogger("websockets.client")
     previous_level = client_logger.level
@@ -442,24 +471,18 @@ async def capture(args: argparse.Namespace) -> int:
                 if bucket not in ("trade", "depth"):
                     print(raw_text, flush=True)
 
-                if bucket == "reply" and isinstance(parsed, dict) and "status" in parsed:
-                    status = parsed["status"]
-                    if status not in (200, "200"):
-                        print(f"NON-200 STATUS: {status!r}", file=sys.stderr, flush=True)
-                        print(raw_text, file=sys.stderr, flush=True)
-                        status_failure = True
-                        termination = f"non-200 status: {status!r}"
-                        break
+                reply_error = check_reply_error(parsed)
+                if reply_error is not None:
+                    print(f"REPLY ERROR: {reply_error}", file=sys.stderr, flush=True)
+                    print(raw_text, file=sys.stderr, flush=True)
+                    status_failure = True
+                    termination = reply_error
+                    break
 
             elapsed_s = time.monotonic() - started
     finally:
         client_logger.removeHandler(heartbeat_handler)
         client_logger.setLevel(previous_level)
-
-    if not capture_start_ms:
-        capture_start_ms = time.time_ns() // 1_000_000
-    if "elapsed_s" not in locals():
-        elapsed_s = 0.0
 
     write_outputs(
         args.out,

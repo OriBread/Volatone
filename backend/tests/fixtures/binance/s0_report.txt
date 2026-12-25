@@ -1,0 +1,54 @@
+S0 Binance capture report
+elapsed seconds: 300.001
+termination reason: requested duration elapsed
+heartbeat PING records: 43
+heartbeat PONG records: 43
+[trade]
+count: 18152
+messages/sec: 60.506
+median inter-arrival gap (ms): 0.000
+max inter-arrival gap (ms): 3151.000
+top-level container types: {'dict': 18152}
+top-level key sets: {'["data", "stream"]': 18152}
+[depth]
+count: 2989
+messages/sec: 9.963
+median inter-arrival gap (ms): 100.000
+max inter-arrival gap (ms): 532.000
+top-level container types: {'dict': 2989}
+top-level key sets: {'["data", "stream"]': 2989}
+[reply]
+count: 1
+messages/sec: 0.003
+median inter-arrival gap (ms): n/a
+max inter-arrival gap (ms): n/a
+top-level container types: {'dict': 1}
+top-level key sets: {'["id", "result"]': 1}
+[other]
+count: 0
+messages/sec: 0.000
+median inter-arrival gap (ms): n/a
+max inter-arrival gap (ms): n/a
+top-level container types: {}
+top-level key sets: {}
+[depth diagnostics]
+snapshot count: 2989
+level counts per side (bids): [5]
+level counts per side (asks): [5]
+price value types: {'string': 29890}
+qty value types: {'string': 29890}
+bids descending: 2989/2989 checked snapshots
+asks ascending: 2989/2989 checked snapshots
+timestamp-like keys: []
+empty-side snapshots: 0
+crossed books: 0/2989 comparable snapshots
+updateId monotonic: yes
+[trade diagnostics]
+p value types: {'string': 18152}
+q value types: {'string': 18152}
+local_ms - E median (ms): 2407.000
+local_ms - E max (ms): 2700.000
+trades/sec mean: 60.306
+trades/sec median: 9.000
+trades/sec p95: 273.000
+zero-trade second fraction: 0.110
