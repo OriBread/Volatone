@@ -1,9 +1,9 @@
 import asyncio
 import math
 
+from tests.fakes import FakeClock
 from volatone.engine.observation import Observation
 from volatone.ingestion.mock_source import MockProfile, mock_observations
-from tests.fakes import FakeClock
 
 
 def collect_first(

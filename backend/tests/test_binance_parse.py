@@ -124,11 +124,7 @@ def test_trade_event_is_parsed_with_or_without_envelope(wrapped: bool) -> None:
         "t": 7,
         "m": False,
     }
-    raw: object = (
-        {"stream": "btcusdt@trade", "data": trade}
-        if wrapped
-        else trade
-    )
+    raw: object = {"stream": "btcusdt@trade", "data": trade} if wrapped else trade
 
     message = classify(raw)
 
