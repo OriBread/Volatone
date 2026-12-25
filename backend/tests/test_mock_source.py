@@ -3,17 +3,7 @@ import math
 
 from volatone.engine.observation import Observation
 from volatone.ingestion.mock_source import MockProfile, mock_observations
-
-
-class FakeClock:
-    def __init__(self) -> None:
-        self.elapsed_ms = 0
-
-    def now_ms(self) -> int:
-        return 1_700_000_000_000 + self.elapsed_ms
-
-    async def sleep(self, delay_s: float) -> None:
-        self.elapsed_ms += round(delay_s * 1_000)
+from tests.fakes import FakeClock
 
 
 def collect_first(
