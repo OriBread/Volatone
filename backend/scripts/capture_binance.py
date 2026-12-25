@@ -248,11 +248,11 @@ def depth_report(frames: list[Frame]) -> list[str]:
 
         if len(bid_prices) == len(bids) and len(bid_prices) > 1:
             bid_order_checks += 1
-            if all(left >= right for left, right in zip(bid_prices, bid_prices[1:])):
+            if all(left >= right for left, right in zip(bid_prices, bid_prices[1:], strict=False)):
                 bid_order_ok += 1
         if len(ask_prices) == len(asks) and len(ask_prices) > 1:
             ask_order_checks += 1
-            if all(left <= right for left, right in zip(ask_prices, ask_prices[1:])):
+            if all(left <= right for left, right in zip(ask_prices, ask_prices[1:], strict=False)):
                 ask_order_ok += 1
         if bid_prices and ask_prices:
             comparable_books += 1
@@ -272,7 +272,9 @@ def depth_report(frames: list[Frame]) -> list[str]:
     elif len(valid_ids) < 2:
         monotonic = "insufficient values"
     else:
-        monotonic = "yes" if all(a <= b for a, b in zip(valid_ids, valid_ids[1:])) else "no"
+        monotonic = (
+            "yes" if all(a <= b for a, b in zip(valid_ids, valid_ids[1:], strict=False)) else "no"
+        )
 
     return [
         "[depth diagnostics]",
@@ -380,8 +382,7 @@ def write_outputs(
     with (out / "raw_sample.jsonl").open("w", encoding="utf-8") as raw_file:
         for local_ms, raw_text in raw_sample:
             raw_file.write(
-                json.dumps({"local_ms": local_ms, "raw_text": raw_text}, ensure_ascii=False)
-                + "\n"
+                json.dumps({"local_ms": local_ms, "raw_text": raw_text}, ensure_ascii=False) + "\n"
             )
 
     report = [
