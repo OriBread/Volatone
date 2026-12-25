@@ -141,8 +141,8 @@ async def bars(
     builder: BarBuilder,
     interval_s: float = 1.0,
     *,
-    now_ms: Callable[[], int] = _wall_clock_ms,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    now_ms: Callable[[], int] = _wall_clock_ms,
 ) -> AsyncIterator[Observation]:
     """Timer flush."""
     # TODO(P16): Implement boundary-aligned timer flushing.

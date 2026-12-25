@@ -22,7 +22,7 @@ def test_bars_sleeps_to_boundary_and_stamps_bucket_start() -> None:
         now += round(delay_s * 1_000)
 
     async def first_observation() -> Observation:
-        stream = bars(builder, now_ms=now_ms, sleep=fake_sleep)
+        stream = bars(builder, sleep=fake_sleep, now_ms=now_ms)
         return await anext(stream)
 
     observation = asyncio.run(first_observation())
