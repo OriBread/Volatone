@@ -42,7 +42,7 @@ asks ascending: 2989/2989 checked snapshots
 timestamp-like keys: []
 empty-side snapshots: 0
 crossed books: 0/2989 comparable snapshots
-updateId monotonic: yes
+lastUpdateId monotonic: yes
 [trade diagnostics]
 p value types: {'string': 18152}
 q value types: {'string': 18152}
