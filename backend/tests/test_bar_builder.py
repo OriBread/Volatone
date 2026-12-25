@@ -136,10 +136,10 @@ def test_consecutive_buckets_do_not_mark_gap() -> None:
     builder = BarBuilder()
     builder.on_depth(100.0, 102.0, 5.0, 4.0)
 
-    observations = [builder.close_bar(bucket) for bucket in (1_000, 2_000, 3_000)]
-
-    assert all(observation is not None for observation in observations)
-    assert all(observation.after_gap is False for observation in observations)
+    for bucket in (1_000, 2_000, 3_000):
+        observation = builder.close_bar(bucket)
+        assert observation is not None
+        assert observation.after_gap is False
 
 
 def test_skipped_bucket_marks_only_next_bar_as_after_gap() -> None:
