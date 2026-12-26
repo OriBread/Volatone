@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     )
 
     environment: str = "development"
-    source: Literal["mock", "gemini"] = "mock"
+    source: Literal["mock", "binance"] = "mock"
     mock_seed: int | None = None
     database_url: str = "postgresql://volatone:volatone@localhost:5432/volatone"
     cors_origins: list[str] = ["http://localhost:5173"]
