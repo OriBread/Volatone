@@ -4,6 +4,7 @@ import logging
 import pytest
 
 from tests.fakes import FakeClock
+from volatone.engine.observation import Observation
 from volatone.ingestion.bar_builder import BarBuilder, bars
 
 
@@ -21,12 +22,9 @@ def test_bars_sleeps_to_boundary_and_stamps_bucket_start() -> None:
         sleeps.append(delay_s)
         await clock.sleep(delay_s)
 
-    async def get_first() -> object:
+    async def get_first() -> Observation:
         stream = bars(builder, sleep=fake_sleep, now_ms=clock.now_ms)
-        try:
-            return await anext(stream)
-        finally:
-            await stream.aclose()
+        return await anext(stream)
 
     observation = asyncio.run(get_first())
 
@@ -44,12 +42,9 @@ def test_bars_emits_consecutive_bucket_starts() -> None:
         sleeps.append(delay_s)
         await clock.sleep(delay_s)
 
-    async def get_observations() -> list[object]:
+    async def get_observations() -> list[Observation]:
         stream = bars(builder, sleep=fake_sleep, now_ms=clock.now_ms)
-        try:
-            return [await anext(stream) for _ in range(3)]
-        finally:
-            await stream.aclose()
+        return [await anext(stream) for _ in range(3)]
 
     observations = asyncio.run(get_observations())
 
@@ -73,11 +68,8 @@ def test_bars_keeps_sleeping_without_depth() -> None:
 
     async def consume() -> None:
         stream = bars(BarBuilder(), sleep=fake_sleep, now_ms=clock.now_ms)
-        try:
-            with pytest.raises(_Stop):
-                await anext(stream)
-        finally:
-            await stream.aclose()
+        with pytest.raises(_Stop):
+            await anext(stream)
 
     asyncio.run(consume())
 
@@ -98,12 +90,9 @@ def test_trades_during_sleep_are_counted_in_the_current_bar() -> None:
             for _ in range(3):
                 builder.on_trade()
 
-    async def get_observations() -> list[object]:
+    async def get_observations() -> list[Observation]:
         stream = bars(builder, sleep=fake_sleep, now_ms=clock.now_ms)
-        try:
-            return [await anext(stream) for _ in range(2)]
-        finally:
-            await stream.aclose()
+        return [await anext(stream) for _ in range(2)]
 
     first, second = asyncio.run(get_observations())
 
@@ -126,12 +115,9 @@ def test_late_wake_warns_and_next_observation_marks_gap(
         if sleep_count == 1:
             clock.elapsed_ms += 2_500
 
-    async def get_observations() -> list[object]:
+    async def get_observations() -> list[Observation]:
         stream = bars(builder, sleep=fake_sleep, now_ms=clock.now_ms)
-        try:
-            return [await anext(stream) for _ in range(2)]
-        finally:
-            await stream.aclose()
+        return [await anext(stream) for _ in range(2)]
 
     with caplog.at_level(logging.WARNING, logger="volatone.ingestion.bar_builder"):
         _, second = asyncio.run(get_observations())
@@ -141,7 +127,7 @@ def test_late_wake_warns_and_next_observation_marks_gap(
 
 
 def test_bars_rejects_interval_that_rounds_below_one_millisecond() -> None:
-    async def get_first() -> object:
+    async def get_first() -> Observation:
         return await anext(bars(BarBuilder(), interval_s=0))
 
     with pytest.raises(ValueError):
