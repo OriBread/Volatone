@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 
 from volatone.engine.observation import Observation
+
+logger = logging.getLogger(__name__)
+LATE_WARN_MS = 250
 
 
 def _wall_clock_ms() -> int:
@@ -145,6 +149,20 @@ async def bars(
     now_ms: Callable[[], int] = _wall_clock_ms,
 ) -> AsyncIterator[Observation]:
     """Timer flush."""
-    # TODO(P16): Implement boundary-aligned timer flushing.
-    raise NotImplementedError
-    yield  # pragma: no cover
+    interval_ms = round(interval_s * 1000)
+    if interval_ms < 1:
+        raise ValueError("interval_s must round to at least 1 ms")
+
+    while True:
+        now = now_ms()
+        boundary = (now // interval_ms + 1) * interval_ms
+        await sleep((boundary - now) / 1_000)
+
+        woke = now_ms()
+        lateness = woke - boundary
+        if lateness > LATE_WARN_MS:
+            logger.warning("bar timer woke %d ms late", lateness)
+
+        observation = builder.close_bar(boundary - interval_ms)
+        if observation is not None:
+            yield observation
