@@ -20,8 +20,11 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     source: Literal["mock", "binance"] = "mock"
-    capture_dir: Path | None = None
     mock_seed: int | None = None
+    capture_dir: Path | None = None
+    binance_ws_url: str = "wss://stream.binance.com:9443/stream"
+    binance_symbol: str = "btcusdt"
+    binance_stale_timeout_s: float = 10.0
     database_url: str = "postgresql://volatone:volatone@localhost:5432/volatone"
     cors_origins: list[str] = ["http://localhost:5173"]
 
