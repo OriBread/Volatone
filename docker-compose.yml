@@ -33,10 +33,17 @@ services:
     build: ./backend
     environment:
       VOLATONE_ENVIRONMENT: development
+      VOLATONE_SOURCE: ${VOLATONE_SOURCE:-mock}
+      VOLATONE_CAPTURE_DIR: ${VOLATONE_CAPTURE_DIR:-}
+      VOLATONE_BINANCE_WS_URL: ${VOLATONE_BINANCE_WS_URL:-wss://stream.binance.com:9443/stream}
+      VOLATONE_BINANCE_SYMBOL: ${VOLATONE_BINANCE_SYMBOL:-btcusdt}
+      VOLATONE_BINANCE_STALE_TIMEOUT_S: ${VOLATONE_BINANCE_STALE_TIMEOUT_S:-10.0}
       VOLATONE_DATABASE_URL: postgresql://${POSTGRES_USER:-volatone}:${POSTGRES_PASSWORD:-volatone}@db:5432/${POSTGRES_DB:-volatone}
       VOLATONE_CORS_ORIGINS: '["http://localhost:5173"]'
     ports:
       - "8000:8000"
+    volumes:
+      - capture_data:/data/capture
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -45,3 +52,4 @@ services:
 
 volumes:
   db_data:
+  capture_data:
