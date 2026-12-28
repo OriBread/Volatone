@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="VOLATONE_",
         env_file=(".env", "../.env"),
+        env_ignore_empty=True,
         extra="ignore",
     )
 
