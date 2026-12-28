@@ -6,6 +6,7 @@ In production the same names are overridden via real environment variables.
 
 from functools import lru_cache
 from typing import Literal
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     source: Literal["mock", "binance"] = "mock"
+    capture_dir: Path | None = None
     mock_seed: int | None = None
     database_url: str = "postgresql://volatone:volatone@localhost:5432/volatone"
     cors_origins: list[str] = ["http://localhost:5173"]

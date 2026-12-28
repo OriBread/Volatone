@@ -19,9 +19,9 @@ CAPTURE_VERSION = 1
 
 class ObservationWriter:
     def __init__(self, directory: Path) -> None:
-        self._director = directory
+        self._directory = directory
         self._file = None
-        self._data: str | None = None
+        self._date: str | None = None
         self._failure_count = 0
 
     def append(self, obs: Observation, extras: BarExtras | None = None) -> None:
@@ -53,8 +53,8 @@ class ObservationWriter:
                 row.update(
                     {
                         "best_bid": extras.best_bid,
-                        "best_ask": extas.best_ask,
-                        "trade_volume": extas.trade_volume,
+                        "best_ask": extras.best_ask,
+                        "trade_volume": extras.trade_volume,
                         "buy_count": extras.buy_count,
                         "sell_count": extras.sell_count,
                     }
@@ -63,14 +63,14 @@ class ObservationWriter:
             if self._file is None:
                 raise RuntimeError("capture file was not opened")
             self._file.write(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n")
-            exception Exception as exc:
-                self._failure_count += 1
-                if self._failure_count == 1 or self._failure_count % 100 == 0:
-                    logger.warning(
-                        "capture write failed (%d failures): %s",
-                        self._failure_count,
-                        exc,
-                    )
+        except Exception as exc:
+            self._failure_count += 1
+            if self._failure_count == 1 or self._failure_count % 100 == 0:
+                logger.warning(
+                    "capture write failed (%d failures): %s",
+                    self._failure_count,
+                    exc,
+                )
 
     def close(self) -> None:
         if self._file is None:
@@ -131,8 +131,8 @@ async def tee_to_capture(
         async for obs in source:
             writer.append(obs, extras() if extras is not None else None)
             yield obs
-        finally:
-            writer.close()
+    finally:
+        writer.close()
 
 
 @dataclass(frozen=True, slots=True)
