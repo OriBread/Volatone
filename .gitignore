@@ -26,6 +26,7 @@ Thumbs.db
 
 # Local data
 *.sqlite3
+data/
 
 # Docs
 docs/architecture
