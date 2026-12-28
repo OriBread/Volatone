@@ -7,8 +7,11 @@ install: ## Install backend and frontend dependencies
 	cd backend && uv sync
 	cd frontend && npm ci
 
-dev-backend: ## Run the API with auto-reload on :8000
-	cd backend && uv run uvicorn volatone.main:app --reload
+VOLATONE_SOURCE ?= mock
+
+dev-backend: ## Run the API (VOLATONE_SOURCE=mock|binance)
+	cd backend &&  VOLATONE_SOURCE="$(VOLATONE_SOURCE)" uv run uvicorn volatone.main:app --reload
+
 
 dev-frontend: ## Run the Vite dev server on :5173
 	cd frontend && npm run dev
