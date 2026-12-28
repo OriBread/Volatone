@@ -5,8 +5,8 @@ In production the same names are overridden via real environment variables.
 """
 
 from functools import lru_cache
-from typing import Literal
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

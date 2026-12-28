@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from statistics import mean, median
-from typing import Any, cast
+from typing import Any, TextIO, cast
 
 from volatone.engine.observation import Observation
 from volatone.ingestion.bar_builder import BarExtras
@@ -17,10 +17,11 @@ logger = logging.getLogger(__name__)
 
 CAPTURE_VERSION = 1
 
+
 class ObservationWriter:
     def __init__(self, directory: Path) -> None:
         self._directory = directory
-        self._file = None
+        self._file: TextIO | None = None
         self._date: str | None = None
         self._failure_count = 0
 
@@ -34,7 +35,7 @@ class ObservationWriter:
                     self._file = None
                     self._date = None
                     previous_file.close()
-                
+
                 self._directory.mkdir(parents=True, exist_ok=True)
                 path = self._directory / f"bars-{date}.jsonl"
                 self._file = path.open("a", encoding="utf-8", buffering=1)
@@ -59,7 +60,7 @@ class ObservationWriter:
                         "sell_count": extras.sell_count,
                     }
                 )
-            
+
             if self._file is None:
                 raise RuntimeError("capture file was not opened")
             self._file.write(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n")
@@ -91,7 +92,7 @@ def read_capture_rows(path: Path) -> Iterator[dict[str, Any]]:
         for line_number, line in enumerate(lines, start=1):
             if not line.strip():
                 continue
-            
+
             try:
                 parsed = json.loads(line)
             except json.JSONDecodeError as exc:
@@ -200,7 +201,7 @@ def summarise(rows: Iterable[dict[str, Any]], interval_ms: int = 1000) -> Captur
 
     jumps: list[tuple[int, int, float]] = []
     non_increasing = 0
-    for previous, current in zip(timestamps, timestamps[1:]):
+    for previous, current in zip(timestamps, timestamps[1:], strict=False):
         delta_ms = current - previous
         if delta_ms <= 0:
             non_increasing += 1
@@ -208,9 +209,7 @@ def summarise(rows: Iterable[dict[str, Any]], interval_ms: int = 1000) -> Captur
             jumps.append((previous, current, delta_ms / 1_000))
 
     spreads = [
-        row["best_ask"] - row["best_bid"]
-        for row in data
-        if "best_ask" in row and "best_bid" in row
+        row["best_ask"] - row["best_bid"] for row in data if "best_ask" in row and "best_bid" in row
     ]
     gap_lengths = [jump[2] for jump in jumps]
 
