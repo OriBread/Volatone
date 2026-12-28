@@ -39,7 +39,7 @@ class FeedError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class FeedConfig:
-    url: str = "wss://stream.binance.com/9443/stream"
+    url: str = "wss://stream.binance.com:9443/stream"
     symbol: str = "btcusdt"
     stale_timeout_s: float = 10.0  # set from the measured maximum inter-message gap (~ 3*3151ms)
     backoff_base_s: float = 0.5
