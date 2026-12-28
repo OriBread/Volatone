@@ -40,3 +40,17 @@ make dev-frontend           # terminal 2: app on http://localhost:5173
 ```
 
 Run `make help` for all commands. _API docs (TBD)_
+
+### Sources
+
+`VOLATONE_SOURCE` selects `mock` (default) or `binance`. Binance uses the combined `btcusdt@trade` and `btcusdt@depth5@100ms` streams (BTC/USDT).
+
+Set `VOLATONE_CAPTURE_DIR` to a writable directory to save captures. 
+Each `bars-YYYY-MM-DD-DD.jsonl` file contains one compact JSON object per line:
+version 1 (`v: 1`), with `timestamp_ms`, `mid`, `trade_count`, `bid_depth`, `ask_depth`, and `after_gap`. Live captures may also include bid/ask prices, trade volume, and buy/sell counts.
+
+Check a capture with `cd backend && uv run python scripts/check_capture.py /path/to/capture`.
+
+If no stream message arrives within the 10-second stale timeout, the feed marks a 
+gap, clears partial-bar data, and reconnects with jittered exponential backoff. 
+AFter recovery, the first emitted bar has `after_gap: true`.
