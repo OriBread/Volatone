@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import random
+import time
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
@@ -42,6 +43,7 @@ class FeedConfig:
     url: str = "wss://stream.binance.com:9443/stream"
     symbol: str = "btcusdt"
     stale_timeout_s: float = 10.0  # set from the measured maximum inter-message gap (~ 3*3151ms)
+    depth_stale_timeout_s: float = 5.0  # measured max depth gap 532 ms in the S0 report
     backoff_base_s: float = 0.5
     backoff_max_s: float = 15.0
 
@@ -53,6 +55,7 @@ async def run_feed(
     connect: Connect = websocket_connect,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     rand: Callable[[], float] = random.random,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> None:
     attempt = 0
 
@@ -61,9 +64,12 @@ async def run_feed(
             async with connect(cfg.url) as ws:
                 logger.info("connected")
                 await ws.send(build_subscribe(cfg.symbol))
+                last_depth = monotonic()
                 depth_accepted = False
 
                 while True:
+                    if monotonic() - last_depth > cfg.depth_stale_timeout_s:
+                        raise TimeoutError("depth stream stalled")
                     raw = await asyncio.wait_for(ws.recv(), cfg.stale_timeout_s)
                     preview = (
                         raw.decode("utf-8", errors="replace")[:200]
@@ -99,6 +105,7 @@ async def run_feed(
                             logger.warning("dropping invalid depth snapshot: %s", exc)
                             continue
 
+                        last_depth = monotonic()
                         if not depth_accepted:
                             attempt = 0
                             depth_accepted = True

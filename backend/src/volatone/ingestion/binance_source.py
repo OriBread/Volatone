@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import suppress
+from typing import cast
 
 from volatone.engine.observation import Observation
 from volatone.ingestion.bar_builder import BarBuilder, _wall_clock_ms, bars
@@ -25,23 +26,31 @@ async def binance_observations(
     feed = asyncio.create_task(run_feed(builder, cfg), name="binance-feed")
     feed_failure_reported = False
 
+    bar_iter = cast(
+        AsyncGenerator[Observation, None],
+        bars(builder, interval_s, now_ms=now_ms, sleep=sleep),
+    )
+    next_bar: asyncio.Future[Observation] | None = None
     try:
-        async for obs in bars(
-            builder,
-            interval_s,
-            now_ms=now_ms,
-            sleep=sleep,
-        ):
+        while True:
+            next_bar = asyncio.ensure_future(anext(bar_iter))
+            await asyncio.wait({next_bar, feed}, return_when=asyncio.FIRST_COMPLETED)
             if feed.done():
-                try:
-                    feed.result()
-                except Exception as feed_error:
-                    feed_failure_reported = True
-                    raise RuntimeError("binance feed stopped") from feed_error
+                if not feed.cancelled():
+                    feed_error = feed.exception()
+                    if feed_error is not None:
+                        feed_failure_reported = True
+                        raise RuntimeError("binance feed stopped") from feed_error
                 raise RuntimeError("binance feed stopped")
 
-            yield obs
+            yield next_bar.result()
     finally:
+        if next_bar is not None:
+            if not next_bar.done():
+                next_bar.cancel()
+                with suppress(asyncio.CancelledError):
+                    await next_bar
+            await bar_iter.aclose()
         feed.cancel()
         try:
             with suppress(asyncio.CancelledError):

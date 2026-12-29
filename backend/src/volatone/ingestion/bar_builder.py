@@ -37,7 +37,7 @@ class BarBuilder:
         self._buy_count = 0
         self._sell_count = 0
         self._depth: tuple[float, float, float, float] | None = None
-        self._after_gap = False
+        self._after_gap = True
         self._last_bucket_ms: int | None = None
         self._last_extras: BarExtras | None = None
 

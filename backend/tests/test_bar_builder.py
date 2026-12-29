@@ -32,7 +32,7 @@ def test_close_bar_emits_snapshot_and_trade_count() -> None:
     assert observation.bid_depth == 5.0
     assert observation.ask_depth == 4.0
     assert observation.timestamp_ms == 1_000
-    assert observation.after_gap is False
+    assert observation.after_gap is True
 
 
 def test_close_resets_trades_and_carries_depth_forward() -> None:
@@ -49,6 +49,19 @@ def test_close_resets_trades_and_carries_depth_forward() -> None:
     assert second.mid == first.mid
     assert second.bid_depth == first.bid_depth
     assert second.ask_depth == first.ask_depth
+
+
+def test_first_bar_is_after_gap_and_next_consecutive_bar_is_not() -> None:
+    builder = BarBuilder()
+    builder.on_depth(100.0, 102.0, 5.0, 4.0)
+
+    first = builder.close_bar(1_000)
+    second = builder.close_bar(2_000)
+
+    assert first is not None
+    assert first.after_gap is True
+    assert second is not None
+    assert second.after_gap is False
 
 
 def test_gap_requires_new_depth_and_marks_only_first_emitted_bar() -> None:
@@ -139,7 +152,7 @@ def test_consecutive_buckets_do_not_mark_gap() -> None:
     for bucket in (1_000, 2_000, 3_000):
         observation = builder.close_bar(bucket)
         assert observation is not None
-        assert observation.after_gap is False
+        assert observation.after_gap is (bucket == 1_000)
 
 
 def test_skipped_bucket_marks_only_next_bar_as_after_gap() -> None:
@@ -153,7 +166,7 @@ def test_skipped_bucket_marks_only_next_bar_as_after_gap() -> None:
     assert first is not None
     assert skipped is not None
     assert next_bar is not None
-    assert first.after_gap is False
+    assert first.after_gap is True
     assert skipped.after_gap is True
     assert next_bar.after_gap is False
 
