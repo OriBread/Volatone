@@ -1,4 +1,5 @@
 import argparse
+from itertools import chain
 from pathlib import Path
 
 from volatone.ingestion.capture import format_report, read_capture_rows, summarise
@@ -24,9 +25,14 @@ def main() -> None:
     parser.add_argument("paths", type=Path, nargs="+", help="Capture file(s) or directory(s)")
     args = parser.parse_args()
 
-    for path in capture_files(args.paths, parser):
+    files = capture_files(args.paths, parser)
+    for path in files:
         report = summarise(read_capture_rows(path))
         print(f"{path}\n{format_report(report)}")
+
+    if len(files) > 1:
+        combined_rows = chain.from_iterable(read_capture_rows(path) for path in files)
+        print(f"COMBINED\n{format_report(summarise(combined_rows))}")
 
 
 if __name__ == "__main__":

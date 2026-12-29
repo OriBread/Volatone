@@ -85,6 +85,30 @@ def test_feed_failure_after_seeded_depth_raises(
     asyncio.run(run())
 
 
+def test_feed_failure_before_depth_raises_without_waiting_for_a_bar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        clock = FakeClock()
+
+        async def fake_feed(builder: BarBuilder, cfg: FeedConfig) -> None:
+            raise TypeError("feed failed")
+
+        monkeypatch.setattr(binance_source, "run_feed", fake_feed)
+        source = binance_source.binance_observations(
+            BarBuilder(),
+            now_ms=clock.now_ms,
+            sleep=clock.sleep,
+        )
+
+        with pytest.raises(RuntimeError, match="binance feed stopped") as error:
+            await asyncio.wait_for(anext(source), timeout=1)
+
+        assert isinstance(error.value.__cause__, TypeError)
+
+    asyncio.run(run())
+
+
 def test_aclose_after_start_cancels_feed(monkeypatch: pytest.MonkeyPatch) -> None:
     async def run() -> None:
         clock = FakeClock()

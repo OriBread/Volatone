@@ -26,7 +26,7 @@ class ObservationWriter:
         self._failure_count = 0
 
     def append(self, obs: Observation, extras: BarExtras | None = None) -> None:
-        """Append an observaiton; capture errors never interrupt the stream"""
+        """Append an observation; capture errors never interrupt the stream"""
         try:
             date = datetime.fromtimestamp(obs.timestamp_ms / 1_000, tz=UTC).date().isoformat()
             if self._file is None or self._date != date:

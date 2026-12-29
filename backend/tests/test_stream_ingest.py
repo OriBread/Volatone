@@ -167,6 +167,87 @@ def test_server_close_marks_gap_and_reconnects() -> None:
     asyncio.run(run())
 
 
+def test_depth_stall_while_trades_continue_marks_gap_and_reconnects() -> None:
+    async def run() -> None:
+        builder = BarBuilder()
+        builder.on_depth(100, 102, 3, 4)
+        assert builder.close_bar(1_000) is not None
+        builder.on_depth(100, 102, 3, 4)
+
+        elapsed = 0.0
+
+        def monotonic() -> float:
+            nonlocal elapsed
+            elapsed += 1.0
+            return elapsed
+
+        delays: list[float] = []
+        first = FakeSocket(
+            _ack(),
+            *(_trade(index) for index in range(5)),
+        )
+        second = FakeSocket(
+            _ack(),
+            *(_trade(index) for index in range(5)),
+        )
+        connect = FakeConnect(first, second)
+
+        async def sleep(delay: float) -> None:
+            delays.append(delay)
+            if len(delays) == 1:
+                assert builder.close_bar(2_000) is None
+            if len(delays) == 2:
+                raise _Stop
+
+        with pytest.raises(_Stop):
+            await run_feed(
+                builder,
+                FeedConfig(depth_stale_timeout_s=5.0),
+                connect=connect,
+                sleep=sleep,
+                rand=lambda: 1.0,
+                monotonic=monotonic,
+            )
+
+        assert len(connect.sockets) == 2
+        assert delays == [0.5, 1.0]
+
+    asyncio.run(run())
+
+
+def test_interleaved_depth_and_trades_do_not_reconnect() -> None:
+    async def run() -> None:
+        elapsed = 0.0
+
+        def monotonic() -> float:
+            nonlocal elapsed
+            elapsed += 1.0
+            return elapsed
+
+        socket = FakeSocket(
+            _ack(),
+            _depth(100, 102),
+            _trade(1),
+            _depth(102, 104),
+            _trade(2),
+            _depth(104, 106),
+            _Stop(),
+        )
+        connect = FakeConnect(socket)
+
+        with pytest.raises(_Stop):
+            await run_feed(
+                BarBuilder(),
+                connect=connect,
+                monotonic=monotonic,
+                rand=lambda: 1.0,
+            )
+
+        assert len(connect.sockets) == 1
+
+    asyncio.run(run())
+
+
 def test_timeout_uses_configured_deadline_and_reconnects(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
