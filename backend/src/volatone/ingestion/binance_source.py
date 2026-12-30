@@ -33,8 +33,12 @@ async def binance_observations(
     next_bar: asyncio.Future[Observation] | None = None
     try:
         while True:
+            # race the WS reader (run_feed) and the flush timer (bars); 
+            # suspend until either finishes and then return control immediately
+            # compare aganst post-hoc polling which checks feed.done() only after a bar arrival (stale, delayed fault detection)
             next_bar = asyncio.ensure_future(anext(bar_iter))
-            await asyncio.wait({next_bar, feed}, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.wait({next_bar, feed}, return_when=asyncio.FIRST_COMPLETED) 
+
             if feed.done():
                 if not feed.cancelled():
                     feed_error = feed.exception()
