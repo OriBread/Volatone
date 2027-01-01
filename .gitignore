@@ -27,6 +27,7 @@ Thumbs.db
 # Local data
 *.sqlite3
 data/
+soak-capture/
 
 # Docs
 docs/architecture
